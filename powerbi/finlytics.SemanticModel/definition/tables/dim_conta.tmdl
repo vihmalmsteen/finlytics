@@ -1,0 +1,101 @@
+/// Contas padronizadas e derivadas. natureza: SALDO (posição em data, não se soma no tempo) ou FLUXO. conta_base_av: base da análise vertical.
+table dim_conta
+	lineageTag: 3d6adccf-0bbf-5b65-88e5-d08471ec0d3e
+
+	column conta_padrao_id
+		dataType: string
+		lineageTag: 8daf43bd-db4a-5f23-ab26-f29e26c7e074
+		summarizeBy: none
+		sourceColumn: conta_padrao_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column demonstrativo
+		dataType: string
+		lineageTag: cd7f0c99-926f-5f4d-946b-d7193cf66f5a
+		summarizeBy: none
+		sourceColumn: demonstrativo
+		sortByColumn: ordem_demonstrativo
+
+		annotation SummarizationSetBy = Automatic
+
+	column grupo
+		dataType: string
+		lineageTag: 316ee6d6-28a1-5806-83e8-dbba06c6d7b9
+		summarizeBy: none
+		sourceColumn: grupo
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome_exibicao
+		dataType: string
+		lineageTag: 49199195-e61a-5cdb-b4d3-b405fad1fdbc
+		summarizeBy: none
+		sourceColumn: nome_exibicao
+		sortByColumn: ordem_global
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordem_exibicao
+		dataType: int64
+		isHidden
+		lineageTag: fa3759a1-6faa-506d-9c25-247f2ddc682e
+		summarizeBy: none
+		sourceColumn: ordem_exibicao
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordem_demonstrativo
+		dataType: int64
+		isHidden
+		lineageTag: 6edff990-af74-5280-b340-12c9c0a518e1
+		summarizeBy: none
+		sourceColumn: ordem_demonstrativo
+
+		annotation SummarizationSetBy = Automatic
+
+	column natureza
+		dataType: string
+		lineageTag: 5c64603d-458d-5ce9-8052-c16e83dc73b2
+		summarizeBy: none
+		sourceColumn: natureza
+
+		annotation SummarizationSetBy = Automatic
+
+	column conta_base_av
+		dataType: string
+		isHidden
+		lineageTag: 41d18d04-5ec6-5cad-b196-271cdaa9080c
+		summarizeBy: none
+		sourceColumn: conta_base_av
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordem_global
+		dataType: int64
+		isHidden
+		lineageTag: fbdadfee-0e4e-5416-b860-8c5919cb922e
+		summarizeBy: none
+		sourceColumn: ordem_global
+
+		annotation SummarizationSetBy = Automatic
+
+	column polaridade
+		dataType: int64
+		isHidden
+		lineageTag: f0110184-f1ac-5200-b390-8f5ab3bf8f6a
+		summarizeBy: none
+		sourceColumn: polaridade
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_conta = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_conta.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

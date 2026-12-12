@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "emp_kpi_mediana",
+  "position": {
+    "x": 1426,
+    "y": 104,
+    "z": 13,
+    "width": 227,
+    "height": 128,
+    "tabOrder": 13
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_indicadores"
+                    }
+                  },
+                  "Property": "Mediana do Subsetor"
+                }
+              },
+              "queryRef": "fato_indicadores.Mediana do Subsetor",
+              "nativeQueryRef": "Mediana do Subsetor",
+              "displayName": "Mediana do subsetor"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

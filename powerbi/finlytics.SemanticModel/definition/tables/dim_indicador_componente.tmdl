@@ -1,0 +1,84 @@
+/// Contas que compõem cada índice: papel na fórmula (numerador, denominador, prazos), base de cálculo e sinal.
+table dim_indicador_componente
+	lineageTag: cdf6b356-cd3a-5d8a-b633-db07dd1a7f27
+
+	column indicador_id
+		dataType: string
+		isHidden
+		lineageTag: ca23ba93-60e8-54af-87cb-183b55ee5a79
+		summarizeBy: none
+		sourceColumn: indicador_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordem
+		dataType: int64
+		isHidden
+		lineageTag: fbf12885-b4ac-54b0-8276-decb29190085
+		summarizeBy: none
+		sourceColumn: ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column papel
+		dataType: string
+		lineageTag: 9ac6772a-f963-585d-ada3-34d4af0483c5
+		summarizeBy: none
+		sourceColumn: papel
+		sortByColumn: papel_ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column papel_ordem
+		dataType: int64
+		isHidden
+		lineageTag: 6f0d0775-c58e-583f-80b8-462d3e2c2dc2
+		summarizeBy: none
+		sourceColumn: papel_ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column componente
+		dataType: string
+		lineageTag: bb375376-4252-5f00-a824-8f4cbe04def6
+		summarizeBy: none
+		sourceColumn: componente
+
+		annotation SummarizationSetBy = Automatic
+
+	column conta_padrao_id
+		dataType: string
+		isHidden
+		lineageTag: 6821446f-8d72-5ac6-ac5c-c1c3b5f0ba7c
+		summarizeBy: none
+		sourceColumn: conta_padrao_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column base
+		dataType: string
+		lineageTag: 724a824f-2b71-5a6c-88d0-acb6e63fc08a
+		summarizeBy: none
+		sourceColumn: base
+
+		annotation SummarizationSetBy = Automatic
+
+	column sinal
+		dataType: int64
+		isHidden
+		lineageTag: 97fa8156-1f69-5924-9ed5-d3e4b35d7847
+		summarizeBy: none
+		sourceColumn: sinal
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_indicador_componente = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_indicador_componente.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

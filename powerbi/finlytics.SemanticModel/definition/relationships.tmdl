@@ -1,0 +1,28 @@
+relationship f417a281-a2fa-5f73-b63f-f02f79a79885
+	fromColumn: fato_contas.cnpj_cia
+	toColumn: dim_empresa.cnpj_cia
+
+relationship 9f38e8dc-18fd-58df-8308-d96bd9d35616
+	fromColumn: fato_contas.conta_padrao_id
+	toColumn: dim_conta.conta_padrao_id
+
+relationship e7d1768a-c10b-5213-9f28-ef26b8433b89
+	fromColumn: fato_contas.dt_fim
+	toColumn: dim_calendario.data
+
+relationship cbe92339-e9cc-5b71-9147-8f4ec35a6187
+	fromColumn: fato_indicadores.cnpj_cia
+	toColumn: dim_empresa.cnpj_cia
+
+relationship 09cef016-9dd5-5ca2-9f8e-4367f4bcdbda
+	fromColumn: fato_indicadores.indicador_id
+	toColumn: dim_indicador.indicador_id
+
+relationship 22b22f46-c2ee-585d-8600-343d41c48d08
+	fromColumn: fato_indicadores.dt_fim
+	toColumn: dim_calendario.data
+
+relationship d89f5722-bbbf-5e87-a514-a61c3e388b3e
+	fromColumn: dim_indicador_componente.indicador_id
+	toColumn: dim_indicador.indicador_id
+

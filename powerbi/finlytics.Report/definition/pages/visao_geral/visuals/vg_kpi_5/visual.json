@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "vg_kpi_5",
+  "position": {
+    "x": 1283,
+    "y": 104,
+    "z": 5000,
+    "height": 128,
+    "width": 299,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_indicadores"
+                    }
+                  },
+                  "Property": "Dív. Líq. c/ Arrend. / EBITDA"
+                }
+              },
+              "queryRef": "fato_indicadores.Dív. Líq. c/ Arrend. / EBITDA",
+              "nativeQueryRef": "Dív. Líq. c/ Arrend. / EBITDA",
+              "displayName": "Dív. líq. c/ arrend. / EBITDA"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

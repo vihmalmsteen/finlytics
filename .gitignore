@@ -1,0 +1,7 @@
+.venv
+*.db
+__pycache__/
+# Power BI: dados exportados (derivados do banco) e arquivos locais do PBIP
+powerbi/dados/
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

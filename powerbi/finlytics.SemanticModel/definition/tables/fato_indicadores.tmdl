@@ -1,0 +1,243 @@
+/// Índices por empresa e fim de trimestre. Use as medidas.
+table fato_indicadores
+	lineageTag: 4955222b-49e4-5c60-bf7a-f173dc31162a
+
+	/// Valor do índice na última data do contexto, por empresa; com várias empresas, a mediana entre elas. Exige um único indicador no contexto. Formato conforme a unidade.
+	measure Indicador =
+			VAR PorEmpresa =
+			    ADDCOLUMNS(
+			        VALUES(fato_indicadores[cnpj_cia]),
+			        "@valor",
+			            VAR UltimaData = CALCULATE(MAX(fato_indicadores[dt_fim]))
+			            RETURN
+			                CALCULATE(SUM(fato_indicadores[valor]), fato_indicadores[dt_fim] = UltimaData)
+			    )
+			RETURN
+			    IF(HASONEVALUE(dim_indicador[indicador_id]), MEDIANX(PorEmpresa, [@valor]))
+		displayFolder: Indicadores
+		lineageTag: ab6879d5-68aa-5e59-9020-24bf737d21e4
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_indicador[unidade]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Indicador um ano antes, no mesmo ponto do calendário.
+	measure 'Indicador Ano Anterior' =
+			VAR UltimaData = CALCULATE(MAX(fato_indicadores[dt_fim]))
+			RETURN
+			    CALCULATE(
+			        [Indicador],
+			        SAMEPERIODLASTYEAR(FILTER(VALUES(dim_calendario[data]), dim_calendario[data] <= UltimaData))
+			    )
+		displayFolder: Indicadores
+		lineageTag: a4b9e062-51f2-5e78-b699-c0b764ea3235
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_indicador[unidade]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Variação absoluta do indicador contra o ano anterior (para '%', em pontos percentuais).
+	measure 'Indicador Var. vs Ano Anterior' =
+			VAR Atual = [Indicador]
+			VAR Anterior = [Indicador Ano Anterior]
+			RETURN
+			    IF(NOT ISBLANK(Atual) && NOT ISBLANK(Anterior), Atual - Anterior)
+		displayFolder: Indicadores
+		lineageTag: 9451f75c-0a5a-5234-841c-4af662e422bc
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_indicador[unidade]), "%", "▲ +0.0%;▼ -0.0%;0.0%", "dias", "▲ +#,0 ""dias"";▼ -#,0 ""dias"";0 ""dias""", "▲ +0.00""x"";▼ -0.00""x"";0.00""x""")
+
+	/// Número de empresas com o indicador no contexto (base da mediana).
+	measure 'Empresas com Indicador' = DISTINCTCOUNT(fato_indicadores[cnpj_cia])
+		formatString: #,0
+		displayFolder: Indicadores
+		lineageTag: c945ca9f-c5fc-5728-b68b-ef931ea917b9
+
+	/// Margem EBITDA (TTM) na última data do contexto.
+	measure 'Margem EBITDA' = CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "RENT_MARGEM_EBITDA")
+		formatString: 0.0%
+		displayFolder: KPIs
+		lineageTag: 7668d0d5-786e-57b7-a5f0-cd74182a5b5b
+
+	/// ROE (lucro da controladora TTM / PL médio) na última data do contexto.
+	measure ROE = CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "RENT_ROE")
+		formatString: 0.0%
+		displayFolder: KPIs
+		lineageTag: d840c947-d55b-5275-abce-b17ab6046613
+
+	/// Dívida líquida com arrendamentos sobre EBITDA TTM na última data do contexto.
+	measure 'Dív. Líq. c/ Arrend. / EBITDA' = CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "EST_DIV_LIQ_EBITDA_C_ARREND")
+		formatString: 0.00"x"
+		displayFolder: KPIs
+		lineageTag: 0820355d-640f-5482-9d63-be74c70a2c9d
+
+	/// Cor da variação anual do índice: verde se melhorou, vermelho se piorou (polaridade do índice).
+	measure 'Cor Var. Indicador' =
+			VAR Variacao = [Indicador Var. vs Ano Anterior]
+			VAR Polaridade = SELECTEDVALUE(dim_indicador[polaridade], 0)
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK(Variacao), BLANK(),
+			        Variacao = 0 || Polaridade = 0, "#9c9c9c",
+			        Variacao * Polaridade > 0, "#53c556",
+			        "#eb6263"
+			    )
+		isHidden
+		displayFolder: Indicadores
+		lineageTag: fe16feb1-5e51-5705-8f44-b93da75111de
+
+	/// Nome e fórmula do índice selecionado (usado como subtítulo dinâmico).
+	measure 'Fórmula do Índice' =
+			IF(
+			    HASONEVALUE(dim_indicador[indicador_id]),
+			    SELECTEDVALUE(dim_indicador[nome]) & " = " & SELECTEDVALUE(dim_indicador[formula]),
+			    "Clique num índice da matriz para ver os componentes"
+			)
+		displayFolder: Indicadores
+		lineageTag: 3d76e077-15f5-5e05-bf6a-081e16cb9880
+
+	/// Mediana do índice entre as empresas do(s) subsetor(es) em contexto, ignorando o filtro de empresa.
+	measure 'Mediana do Subsetor' =
+			CALCULATE(
+			    [Indicador],
+			    REMOVEFILTERS(dim_empresa),
+			    TREATAS(VALUES(dim_empresa[subsetor]), dim_empresa[subsetor])
+			)
+		displayFolder: Benchmark
+		lineageTag: ceb4a450-0bae-52c5-8518-80128cc151bb
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_indicador[unidade]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Mediana do índice entre todas as empresas da base, ignorando filtros de empresa e setor.
+	measure 'Mediana do Mercado' =
+			CALCULATE([Indicador], REMOVEFILTERS(dim_empresa))
+		displayFolder: Benchmark
+		lineageTag: 31d9401f-fc18-5229-8194-e9cc0f6895c9
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_indicador[unidade]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Posição da empresa no subsetor (1º = melhor, pela polaridade do índice) e número de empresas com o índice.
+	measure 'Posição no Subsetor' =
+			VAR Valor = [Indicador]
+			VAR Polaridade = SELECTEDVALUE(dim_indicador[polaridade], 1)
+			VAR Pares =
+			    FILTER(
+			        ADDCOLUMNS(
+			            CALCULATETABLE(VALUES(dim_empresa[cnpj_cia]), REMOVEFILTERS(dim_empresa), TREATAS(VALUES(dim_empresa[subsetor]), dim_empresa[subsetor])),
+			            "@valor",
+			                VAR Empresa = dim_empresa[cnpj_cia]
+			                RETURN CALCULATE([Indicador], REMOVEFILTERS(dim_empresa), dim_empresa[cnpj_cia] = Empresa)
+			        ),
+			        NOT ISBLANK([@valor])
+			    )
+			VAR Melhores = COUNTROWS(FILTER(Pares, IF(Polaridade = -1, [@valor] < Valor, [@valor] > Valor)))
+			RETURN
+			    IF(
+			        HASONEVALUE(dim_empresa[cnpj_cia]) && HASONEVALUE(dim_indicador[indicador_id]) && NOT ISBLANK(Valor),
+			        FORMAT(Melhores + 1, "0") & "º de " & FORMAT(COUNTROWS(Pares), "0")
+			    )
+		displayFolder: Benchmark
+		lineageTag: ac22ef4d-2e90-561e-9b82-d2c86b11ebca
+
+	/// Subsetor da empresa selecionada (grupo de comparação).
+	measure 'Subsetor da Empresa' =
+			SELECTEDVALUE(dim_empresa[subsetor], "Selecione uma empresa")
+		displayFolder: Benchmark
+		lineageTag: e1fa0bb8-cff0-5c80-863a-b358ef346e19
+
+	/// Verde se a empresa está melhor que a mediana do subsetor, vermelho se pior (polaridade do índice).
+	measure 'Cor vs Subsetor' =
+			VAR Valor = [Indicador]
+			VAR Referencia = [Mediana do Subsetor]
+			VAR Polaridade = SELECTEDVALUE(dim_indicador[polaridade], 0)
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        NOT HASONEVALUE(dim_empresa[cnpj_cia]) || ISBLANK(Valor) || ISBLANK(Referencia), BLANK(),
+			        Valor = Referencia || Polaridade = 0, "#9c9c9c",
+			        (Valor - Referencia) * Polaridade > 0, "#53c556",
+			        "#eb6263"
+			    )
+		isHidden
+		displayFolder: Benchmark
+		lineageTag: feecc79e-74c2-5dcc-afb2-a3182b3dd9ee
+
+	/// Verde se o grupo em contexto está melhor que a mediana do mercado, vermelho se pior.
+	measure 'Cor vs Mercado' =
+			VAR Valor = [Indicador]
+			VAR Referencia = [Mediana do Mercado]
+			VAR Polaridade = SELECTEDVALUE(dim_indicador[polaridade], 0)
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK(Valor) || ISBLANK(Referencia), BLANK(),
+			        Valor = Referencia || Polaridade = 0, "#9c9c9c",
+			        (Valor - Referencia) * Polaridade > 0, "#53c556",
+			        "#eb6263"
+			    )
+		isHidden
+		displayFolder: Benchmark
+		lineageTag: 0dc8fc01-658a-5997-b85b-f41c5089e9d5
+
+	column cnpj_cia
+		dataType: string
+		isHidden
+		lineageTag: 455d9787-d35c-5a5c-8764-78ca8066e609
+		summarizeBy: none
+		sourceColumn: cnpj_cia
+
+		annotation SummarizationSetBy = Automatic
+
+	column dt_fim
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: 1b1fa43f-a62d-56fd-8955-c48d634acc70
+		summarizeBy: none
+		sourceColumn: dt_fim
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ano_fiscal
+		dataType: int64
+		lineageTag: edc6d6f6-069c-5c37-8b28-4dfebecd58cc
+		summarizeBy: none
+		sourceColumn: ano_fiscal
+
+		annotation SummarizationSetBy = Automatic
+
+	column trimestre_fiscal
+		dataType: int64
+		lineageTag: c8f2118b-b63c-5572-bf29-30971346d408
+		summarizeBy: none
+		sourceColumn: trimestre_fiscal
+
+		annotation SummarizationSetBy = Automatic
+
+	column indicador_id
+		dataType: string
+		isHidden
+		lineageTag: 2bae379a-b60f-5c52-9ecd-f99c6d5c79eb
+		summarizeBy: none
+		sourceColumn: indicador_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column valor
+		dataType: double
+		isHidden
+		lineageTag: bb161d93-8966-515b-b778-162d1221b455
+		summarizeBy: sum
+		sourceColumn: valor
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fato_indicadores = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "fato_indicadores.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

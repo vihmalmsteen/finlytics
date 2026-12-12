@@ -1,0 +1,113 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 961.55258181492309,
+            "y": 23.883394118661442
+          },
+          "nodeIndex": "dim_calendario",
+          "nodeLineageTag": "d5056cd4-d8a0-55ed-9d77-c3d6f24fd82a",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 1
+        },
+        {
+          "location": {
+            "x": 1252.97088462781,
+            "y": 501.50920188078084
+          },
+          "nodeIndex": "dim_conta",
+          "nodeLineageTag": "3d6adccf-0bbf-5b65-88e5-d08471ec0d3e",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 2
+        },
+        {
+          "location": {
+            "x": 483.64775144228508,
+            "y": 498.28205881452084
+          },
+          "nodeIndex": "dim_empresa",
+          "nodeLineageTag": "fa066a9c-8ed6-50d7-aefd-4e9c4a356e60",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 3
+        },
+        {
+          "location": {
+            "x": 0,
+            "y": 57.216489686132064
+          },
+          "nodeIndex": "dim_indicador",
+          "nodeLineageTag": "c9be2477-99af-5aa1-b5a4-03ffba516373",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 4
+        },
+        {
+          "location": {
+            "x": 881.86126449392975,
+            "y": 475.37533355205164
+          },
+          "nodeIndex": "fato_contas",
+          "nodeLineageTag": "ee6062de-fb66-5b92-9132-ffb9171b806a",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 7
+        },
+        {
+          "location": {
+            "x": 523.85958513825119,
+            "y": 52.835806225586737
+          },
+          "nodeIndex": "fato_indicadores",
+          "nodeLineageTag": "4955222b-49e4-5c60-bf7a-f173dc31162a",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 5
+        },
+        {
+          "location": {
+            "x": 103.0757009331703,
+            "y": 535.49083655525055
+          },
+          "nodeIndex": "dim_indicador_componente",
+          "nodeLineageTag": "cdf6b356-cd3a-5d8a-b633-db07dd1a7f27",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 6
+        }
+      ],
+      "name": "Todas as tabelas",
+      "zoomValue": 79.553182037699813,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "Todas as tabelas",
+  "defaultDiagram": "Todas as tabelas"
+}

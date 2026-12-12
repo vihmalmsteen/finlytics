@@ -1,0 +1,103 @@
+/// Calendário diário, marcado como tabela de datas. Relaciona-se com dt_fim das fatos.
+table dim_calendario
+	lineageTag: d5056cd4-d8a0-55ed-9d77-c3d6f24fd82a
+	dataCategory: Time
+
+	column data
+		dataType: dateTime
+		isKey
+		formatString: Short Date
+		lineageTag: 6d87c04e-2136-5229-8a2f-387a69faec81
+		summarizeBy: none
+		sourceColumn: data
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ano
+		dataType: int64
+		lineageTag: 8e078fda-6a9c-59be-93d8-a88703abf9f9
+		summarizeBy: none
+		sourceColumn: ano
+
+		annotation SummarizationSetBy = Automatic
+
+	column trimestre
+		dataType: int64
+		lineageTag: b387ad07-0f62-55e0-972c-51466689c231
+		summarizeBy: none
+		sourceColumn: trimestre
+
+		annotation SummarizationSetBy = Automatic
+
+	column mes
+		dataType: int64
+		lineageTag: cf6dae12-6168-5f80-8399-675e5df57234
+		summarizeBy: none
+		sourceColumn: mes
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome_mes
+		dataType: string
+		lineageTag: 5c69e80c-2391-58eb-be59-4ef92a341d27
+		summarizeBy: none
+		sourceColumn: nome_mes
+		sortByColumn: mes
+
+		annotation SummarizationSetBy = Automatic
+
+	column ano_trimestre
+		dataType: string
+		lineageTag: bfdf718e-94f5-52b0-86fd-16095b1b46a0
+		summarizeBy: none
+		sourceColumn: ano_trimestre
+
+		annotation SummarizationSetBy = Automatic
+
+	column ano_mes
+		dataType: string
+		lineageTag: a8094063-0d63-503b-97a1-b44234a79a25
+		summarizeBy: none
+		sourceColumn: ano_mes
+
+		annotation SummarizationSetBy = Automatic
+
+	column fim_de_trimestre
+		dataType: boolean
+		lineageTag: 1b6bb1a7-4195-5044-ac7f-fdfad6262964
+		summarizeBy: none
+		sourceColumn: fim_de_trimestre
+
+		annotation SummarizationSetBy = Automatic
+
+	column trimestre_rotulo
+		dataType: string
+		lineageTag: bc6f9fd3-6b2d-5452-80b3-28381eed2703
+		summarizeBy: none
+		sourceColumn: trimestre_rotulo
+		sortByColumn: ano_trimestre
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Verdadeiro a partir do primeiro trimestre em que a maioria das empresas tem TTM (gráficos de TTM filtram por ele).
+	column periodo_com_ttm
+		dataType: boolean
+		isHidden
+		lineageTag: 8ad71130-8f9a-52c0-90a4-ef0ddd37b965
+		summarizeBy: none
+		sourceColumn: periodo_com_ttm
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_calendario = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_calendario.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

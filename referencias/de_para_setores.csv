@@ -1,0 +1,72 @@
+setor_cvm;subsetor;setor
+Agricultura (Açúcar, Álcool e Cana);Agricultura (Açúcar, Álcool e Cana);Consumo não Cíclico
+Alimentos;Alimentos;Consumo não Cíclico
+Arrendamento Mercantil;Arrendamento Mercantil;Financeiro
+Bancos;Bancos;Financeiro
+Bebidas e Fumo;Bebidas e Fumo;Consumo não Cíclico
+Bolsas de Valores/Mercadorias e Futuros;Bolsas de Valores/Mercadorias e Futuros;Financeiro
+Brinquedos e Lazer;Brinquedos e Lazer;Consumo Cíclico
+Comunicação e Informática;Comunicação e Informática;Tecnologia e Comunicações
+Comércio (Atacado e Varejo);Comércio (Atacado e Varejo);Consumo Cíclico
+Comércio Exterior;Comércio Exterior;Bens Industriais
+Construção Civil, Mat. Constr. e Decoração;Construção Civil, Mat. Constr. e Decoração;Consumo Cíclico
+Crédito Imobiliário;Crédito Imobiliário;Financeiro
+Educação;Educação;Consumo Cíclico
+Embalagens;Embalagens;Materiais Básicos
+Emp. Adm. Part. - Agricultura (Açúcar, Álcool e Cana);Agricultura (Açúcar, Álcool e Cana);Consumo não Cíclico
+Emp. Adm. Part. - Alimentos;Alimentos;Consumo não Cíclico
+Emp. Adm. Part. - Arrendamento Mercantil;Arrendamento Mercantil;Financeiro
+Emp. Adm. Part. - Bancos;Bancos;Financeiro
+Emp. Adm. Part. - Brinquedos e Lazer;Brinquedos e Lazer;Consumo Cíclico
+Emp. Adm. Part. - Comunicação e Informática;Comunicação e Informática;Tecnologia e Comunicações
+Emp. Adm. Part. - Comércio (Atacado e Varejo);Comércio (Atacado e Varejo);Consumo Cíclico
+Emp. Adm. Part. - Const. Civil, Mat. Const. e Decoração;Construção Civil, Mat. Constr. e Decoração;Consumo Cíclico
+Emp. Adm. Part. - Crédito Imobiliário;Crédito Imobiliário;Financeiro
+Emp. Adm. Part. - Educação;Educação;Consumo Cíclico
+Emp. Adm. Part. - Embalagens;Embalagens;Materiais Básicos
+Emp. Adm. Part. - Energia Elétrica;Energia Elétrica;Utilidade Pública
+Emp. Adm. Part. - Extração Mineral;Extração Mineral;Materiais Básicos
+Emp. Adm. Part. - Farmacêutico e Higiene;Farmacêutico e Higiene;Saúde
+Emp. Adm. Part. - Gráficas e Editoras;Gráficas e Editoras;Consumo Cíclico
+Emp. Adm. Part. - Hospedagem e Turismo;Hospedagem e Turismo;Consumo Cíclico
+Emp. Adm. Part. - Intermediação Financeira;Intermediação Financeira;Financeiro
+Emp. Adm. Part. - Metalurgia e Siderurgia;Metalurgia e Siderurgia;Materiais Básicos
+Emp. Adm. Part. - Máqs., Equip., Veíc. e Peças;Máquinas, Equipamentos, Veículos e Peças;Bens Industriais
+Emp. Adm. Part. - Papel e Celulose;Papel e Celulose;Materiais Básicos
+Emp. Adm. Part. - Petroquímicos e Borracha;Petroquímicos e Borracha;Materiais Básicos
+Emp. Adm. Part. - Petróleo e Gás;Petróleo e Gás;Petróleo, Gás e Biocombustíveis
+Emp. Adm. Part. - Saneamento, Serv. Água e Gás;Saneamento, Serv. Água e Gás;Utilidade Pública
+Emp. Adm. Part. - Securitização de Recebíveis;Securitização de Recebíveis;Financeiro
+Emp. Adm. Part. - Seguradoras e Corretoras;Seguradoras e Corretoras;Financeiro
+Emp. Adm. Part. - Sem Setor Principal;Holdings diversificadas;Outros
+Emp. Adm. Part. - Serviços Transporte e Logística;Serviços Transporte e Logística;Bens Industriais
+Emp. Adm. Part. - Serviços médicos;Serviços Médicos;Saúde
+Emp. Adm. Part. - Telecomunicações;Telecomunicações;Tecnologia e Comunicações
+Emp. Adm. Part. - Têxtil e Vestuário;Têxtil e Vestuário;Consumo Cíclico
+Emp. Adm. Part.-Bolsas de Valores/Mercadorias e Futuros;Bolsas de Valores/Mercadorias e Futuros;Financeiro
+Emp. Adm. Participações;Holdings diversificadas;Outros
+Energia Elétrica;Energia Elétrica;Utilidade Pública
+Extração Mineral;Extração Mineral;Materiais Básicos
+Factoring;Factoring;Financeiro
+Farmacêutico e Higiene;Farmacêutico e Higiene;Saúde
+Gráficas e Editoras;Gráficas e Editoras;Consumo Cíclico
+Hospedagem e Turismo;Hospedagem e Turismo;Consumo Cíclico
+Intermediação Financeira;Intermediação Financeira;Financeiro
+Metalurgia e Siderurgia;Metalurgia e Siderurgia;Materiais Básicos
+Máquinas, Equipamentos, Veículos e Peças;Máquinas, Equipamentos, Veículos e Peças;Bens Industriais
+Outras Atividades Industriais;Outras Atividades Industriais;Bens Industriais
+Papel e Celulose;Papel e Celulose;Materiais Básicos
+Pesca;Pesca;Consumo não Cíclico
+Petroquímicos e Borracha;Petroquímicos e Borracha;Materiais Básicos
+Petróleo e Gás;Petróleo e Gás;Petróleo, Gás e Biocombustíveis
+Reflorestamento;Reflorestamento;Materiais Básicos
+Saneamento, Serv. Água e Gás;Saneamento, Serv. Água e Gás;Utilidade Pública
+Securitização de Recebíveis;Securitização de Recebíveis;Financeiro
+Seguradoras e Corretoras;Seguradoras e Corretoras;Financeiro
+Serviços Diversos;Serviços diversos;Outros
+Serviços Médicos;Serviços Médicos;Saúde
+Serviços Transporte e Logística;Serviços Transporte e Logística;Bens Industriais
+Serviços em Geral;Serviços diversos;Outros
+Telecomunicações;Telecomunicações;Tecnologia e Comunicações
+Têxtil e Vestuário;Têxtil e Vestuário;Consumo Cíclico
+Não informado;Não informado;Outros

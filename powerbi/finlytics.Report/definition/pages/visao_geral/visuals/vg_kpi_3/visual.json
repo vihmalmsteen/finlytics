@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "vg_kpi_3",
+  "position": {
+    "x": 653,
+    "y": 104,
+    "z": 3000,
+    "height": 128,
+    "width": 299,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_indicadores"
+                    }
+                  },
+                  "Property": "Margem EBITDA"
+                }
+              },
+              "queryRef": "fato_indicadores.Margem EBITDA",
+              "nativeQueryRef": "Margem EBITDA",
+              "displayName": "Margem EBITDA"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

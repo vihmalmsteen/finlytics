@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "emp_kpi_posicao",
+  "position": {
+    "x": 1669,
+    "y": 104,
+    "z": 14,
+    "width": 227,
+    "height": 128,
+    "tabOrder": 14
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_indicadores"
+                    }
+                  },
+                  "Property": "Posição no Subsetor"
+                }
+              },
+              "queryRef": "fato_indicadores.Posição no Subsetor",
+              "nativeQueryRef": "Posição no Subsetor",
+              "displayName": "Posição no subsetor"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

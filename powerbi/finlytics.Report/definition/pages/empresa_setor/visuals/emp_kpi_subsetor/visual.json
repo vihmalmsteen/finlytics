@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "emp_kpi_subsetor",
+  "position": {
+    "x": 940,
+    "y": 104,
+    "z": 11,
+    "width": 227,
+    "height": 128,
+    "tabOrder": 11
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_indicadores"
+                    }
+                  },
+                  "Property": "Subsetor da Empresa"
+                }
+              },
+              "queryRef": "fato_indicadores.Subsetor da Empresa",
+              "nativeQueryRef": "Subsetor da Empresa",
+              "displayName": "Subsetor (grupo de comparação)"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

@@ -1,0 +1,428 @@
+/// Contas por empresa e fim de trimestre: trimestre isolado (ou saldo, no BP), acumulado no ano e TTM. Use as medidas.
+table fato_contas
+	lineageTag: ee6062de-fb66-5b92-9132-ffb9171b806a
+
+	/// Auxiliar: valor na última data com dados no contexto, por empresa (saldos não se somam no tempo).
+	measure 'Saldo Final' =
+			SUMX(
+			    VALUES(fato_contas[cnpj_cia]),
+			    VAR UltimaData = CALCULATE(MAX(fato_contas[dt_fim]))
+			    RETURN
+			        CALCULATE(SUM(fato_contas[vl_trimestre]), fato_contas[dt_fim] = UltimaData)
+			)
+		formatString: #,0
+		isHidden
+		displayFolder: Valores
+		lineageTag: b97316b7-08c5-59ad-985f-d9ba7f9c7e0a
+
+	/// Auxiliar: TTM na última data com dados no contexto, por empresa.
+	measure 'TTM na Última Data' =
+			SUMX(
+			    VALUES(fato_contas[cnpj_cia]),
+			    VAR UltimaData = CALCULATE(MAX(fato_contas[dt_fim]))
+			    RETURN
+			        CALCULATE(SUM(fato_contas[vl_ttm]), fato_contas[dt_fim] = UltimaData)
+			)
+		formatString: #,0
+		isHidden
+		displayFolder: Valores
+		lineageTag: 8134cce8-5c17-58d3-951a-849a5d6ba680
+
+	/// Auxiliar: acumulado no ano na última data com dados no contexto, por empresa.
+	measure 'Acumulado na Última Data' =
+			SUMX(
+			    VALUES(fato_contas[cnpj_cia]),
+			    VAR UltimaData = CALCULATE(MAX(fato_contas[dt_fim]))
+			    RETURN
+			        CALCULATE(SUM(fato_contas[vl_acumulado_ano]), fato_contas[dt_fim] = UltimaData)
+			)
+		formatString: #,0
+		isHidden
+		displayFolder: Valores
+		lineageTag: c11c9240-504e-5ee1-ac32-8647c273493b
+
+	/// Fluxos: soma dos trimestres isolados no contexto (um ano = soma dos 4 trimestres). Saldos: valor na última data. Exige uma única conta no contexto.
+	measure 'Valor Trimestre' =
+			IF(
+			    HASONEVALUE(dim_conta[conta_padrao_id]),
+			    SWITCH(
+			        SELECTEDVALUE(dim_conta[natureza]),
+			        "FLUXO", SUM(fato_contas[vl_trimestre]),
+			        "SALDO", [Saldo Final]
+			    )
+			)
+		formatString: #,0
+		displayFolder: Valores
+		lineageTag: 6dfef449-a81d-545f-bd4f-ddd10b0faf94
+
+	/// Fluxos: últimos 12 meses na última data do contexto. Saldos: valor na última data. Exige uma única conta.
+	measure 'Valor TTM' =
+			IF(
+			    HASONEVALUE(dim_conta[conta_padrao_id]),
+			    SWITCH(
+			        SELECTEDVALUE(dim_conta[natureza]),
+			        "FLUXO", [TTM na Última Data],
+			        "SALDO", [Saldo Final]
+			    )
+			)
+		formatString: #,0
+		displayFolder: Valores
+		lineageTag: dcc2eab4-d376-51b4-8cd2-1e25e0adc729
+
+	/// Fluxos: acumulado no exercício na última data do contexto. Saldos: valor na última data. Exige uma única conta.
+	measure 'Valor Acumulado no Ano' =
+			IF(
+			    HASONEVALUE(dim_conta[conta_padrao_id]),
+			    SWITCH(
+			        SELECTEDVALUE(dim_conta[natureza]),
+			        "FLUXO", [Acumulado na Última Data],
+			        "SALDO", [Saldo Final]
+			    )
+			)
+		formatString: #,0
+		displayFolder: Valores
+		lineageTag: 7c5e6dc0-2b4d-53c1-b1ac-569027cdfee0
+
+	/// Análise vertical: Valor Trimestre sobre a conta-base (Ativo Total para saldos, Receita Líquida para fluxos).
+	measure 'AV % Trimestre' =
+			VAR ContaBase = SELECTEDVALUE(dim_conta[conta_base_av])
+			VAR ValorBase =
+			    CALCULATE(
+			        [Valor Trimestre],
+			        REMOVEFILTERS(dim_conta),
+			        dim_conta[conta_padrao_id] = ContaBase
+			    )
+			RETURN
+			    DIVIDE([Valor Trimestre], ValorBase)
+		formatString: 0.0%
+		displayFolder: Análise Vertical
+		lineageTag: 2bb45aec-346f-544d-9783-86a4977e0f78
+
+	/// Análise vertical em base TTM: Valor TTM sobre a conta-base.
+	measure 'AV % TTM' =
+			VAR ContaBase = SELECTEDVALUE(dim_conta[conta_base_av])
+			VAR ValorBase =
+			    CALCULATE(
+			        [Valor TTM],
+			        REMOVEFILTERS(dim_conta),
+			        dim_conta[conta_padrao_id] = ContaBase
+			    )
+			RETURN
+			    DIVIDE([Valor TTM], ValorBase)
+		formatString: 0.0%
+		displayFolder: Análise Vertical
+		lineageTag: 78595f15-2de6-576d-ae55-707ae95a8fcf
+
+	/// Valor Trimestre no mesmo período do ano anterior. Até o mesmo ponto do calendário: com o ano corrente incompleto, compara os mesmos meses.
+	measure 'Valor Ano Anterior' =
+			VAR UltimaData = CALCULATE(MAX(fato_contas[dt_fim]))
+			RETURN
+			    CALCULATE(
+			        [Valor Trimestre],
+			        SAMEPERIODLASTYEAR(FILTER(VALUES(dim_calendario[data]), dim_calendario[data] <= UltimaData))
+			    )
+		formatString: #,0
+		displayFolder: Análise Horizontal
+		lineageTag: 586758af-8682-5177-9c66-69f39a5cb5d1
+
+	/// Variação percentual contra o mesmo período do ano anterior (denominador em módulo).
+	measure 'AH % vs Ano Anterior' =
+			VAR Atual = [Valor Trimestre]
+			VAR Anterior = [Valor Ano Anterior]
+			RETURN
+			    IF(NOT ISBLANK(Atual), DIVIDE(Atual - Anterior, ABS(Anterior)))
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Análise Horizontal
+		lineageTag: c460a77e-3e58-59a9-8cdf-4c1069385468
+
+	/// Variação absoluta contra o mesmo período do ano anterior.
+	measure 'AH Var. vs Ano Anterior' =
+			VAR Atual = [Valor Trimestre]
+			VAR Anterior = [Valor Ano Anterior]
+			RETURN
+			    IF(NOT ISBLANK(Atual) && NOT ISBLANK(Anterior), Atual - Anterior)
+		formatString: #,0
+		displayFolder: Análise Horizontal
+		lineageTag: 576dfc3f-08a2-5fd9-adff-d320f1edc674
+
+	/// Valor Trimestre no trimestre imediatamente anterior.
+	measure 'Valor Trimestre Anterior' = CALCULATE([Valor Trimestre], DATEADD(dim_calendario[data], -1, QUARTER))
+		formatString: #,0
+		displayFolder: Análise Horizontal
+		lineageTag: 134d3bb4-a15a-5155-896e-114cffef0631
+
+	/// Variação percentual contra o trimestre anterior (denominador em módulo).
+	measure 'AH % vs Trimestre Anterior' =
+			VAR Atual = [Valor Trimestre]
+			VAR Anterior = [Valor Trimestre Anterior]
+			RETURN
+			    IF(NOT ISBLANK(Atual), DIVIDE(Atual - Anterior, ABS(Anterior)))
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Análise Horizontal
+		lineageTag: 6257b7da-41c1-510f-9834-e3989a807fd6
+
+	/// Valor TTM um ano antes, no mesmo ponto do calendário.
+	measure 'Valor TTM Ano Anterior' =
+			VAR UltimaData = CALCULATE(MAX(fato_contas[dt_fim]))
+			RETURN
+			    CALCULATE(
+			        [Valor TTM],
+			        SAMEPERIODLASTYEAR(FILTER(VALUES(dim_calendario[data]), dim_calendario[data] <= UltimaData))
+			    )
+		formatString: #,0
+		displayFolder: Análise Horizontal
+		lineageTag: 4266bba5-8f03-535b-8389-c80fd69f7184
+
+	/// Variação percentual do TTM contra o TTM de um ano antes (denominador em módulo).
+	measure 'AH % TTM vs Ano Anterior' =
+			VAR Atual = [Valor TTM]
+			VAR Anterior = [Valor TTM Ano Anterior]
+			RETURN
+			    IF(NOT ISBLANK(Atual), DIVIDE(Atual - Anterior, ABS(Anterior)))
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Análise Horizontal
+		lineageTag: 20201369-145f-5d1a-813f-1c5743dbf8ea
+
+	/// Número de empresas com contas no contexto.
+	measure Empresas = DISTINCTCOUNT(fato_contas[cnpj_cia])
+		formatString: #,0
+		displayFolder: Contagens
+		lineageTag: 8b7a7ce0-8d5c-56b3-8ae6-b6fbb9a03c3c
+
+	/// Receita líquida dos últimos 12 meses na última data do contexto.
+	measure 'Receita Líquida TTM' = CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DRE_RECEITA_LIQUIDA")
+		formatString: #,0
+		displayFolder: KPIs
+		lineageTag: 47a5d0da-2a2c-5424-b0bd-b56cd77b8598
+
+	/// EBITDA (EBIT + D&A da DVA) dos últimos 12 meses.
+	measure 'EBITDA TTM' = CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_EBITDA")
+		formatString: #,0
+		displayFolder: KPIs
+		lineageTag: c1d7664d-94d5-5673-b564-060d6881dd17
+
+	/// Lucro líquido consolidado dos últimos 12 meses.
+	measure 'Lucro Líquido TTM' = CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DRE_LUCRO_LIQUIDO")
+		formatString: #,0
+		displayFolder: KPIs
+		lineageTag: 3af8ce72-e853-58e5-80ae-ec80ca21ea1f
+
+	/// Fluxo de caixa operacional dos últimos 12 meses.
+	measure 'FCO TTM' = CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DFC_FCO")
+		formatString: #,0
+		displayFolder: KPIs
+		lineageTag: 15f25507-571d-505e-a3d9-12c1e9edb109
+
+	/// CapEx dos últimos 12 meses (negativo: saída de caixa).
+	measure 'CapEx TTM' = CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DFC_CAPEX")
+		formatString: #,0
+		displayFolder: KPIs
+		lineageTag: b80daccb-a99c-5ea2-98d0-be53f16162b8
+
+	/// Fluxo de caixa livre (FCO + CapEx) dos últimos 12 meses.
+	measure 'FCL TTM' = CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_FCL")
+		formatString: #,0
+		displayFolder: KPIs
+		lineageTag: f784243a-27b5-5d55-b39a-41e35b3b3590
+
+	/// Dívida líquida com arrendamentos na última data do contexto.
+	measure 'Dívida Líquida c/ Arrend.' = CALCULATE([Valor Trimestre], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_DIVIDA_LIQUIDA_C_ARREND")
+		formatString: #,0
+		displayFolder: KPIs
+		lineageTag: 8da67e55-04e2-54ab-b214-83a5523449b5
+
+	/// Cor da variação anual: verde se melhorou, vermelho se piorou, cinza se neutro (polaridade da conta).
+	measure 'Cor AH' =
+			VAR Variacao = [AH % vs Ano Anterior]
+			VAR Polaridade = SELECTEDVALUE(dim_conta[polaridade], 0)
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK(Variacao), BLANK(),
+			        Variacao = 0 || Polaridade = 0, "#9c9c9c",
+			        Variacao * Polaridade > 0, "#53c556",
+			        "#eb6263"
+			    )
+		isHidden
+		displayFolder: Destaques
+		lineageTag: 07404aa5-1057-57fb-9cb2-7e22de950d64
+
+	/// Valor do componente na base usada no índice (saldo, saldo médio de 12 meses ou TTM). Exige um único índice.
+	measure 'Componente Valor' =
+			VAR Conta = SELECTEDVALUE(dim_indicador_componente[conta_padrao_id])
+			VAR Base = SELECTEDVALUE(dim_indicador_componente[base])
+			VAR Saldo = CALCULATE([Valor Trimestre], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = Conta)
+			RETURN
+			    IF(
+			        HASONEVALUE(dim_indicador[indicador_id]) && NOT ISBLANK(Conta),
+			        SWITCH(
+			            Base,
+			            "TTM", CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = Conta),
+			            "Saldo", Saldo,
+			            "Saldo médio",
+			                VAR SaldoAnoAntes = CALCULATE([Valor Ano Anterior], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = Conta)
+			                RETURN IF(NOT ISBLANK(Saldo) && NOT ISBLANK(SaldoAnoAntes), (Saldo + SaldoAnoAntes) / 2)
+			        )
+			    )
+		formatString: #,0
+		displayFolder: Componentes
+		lineageTag: 0121734a-67f9-585f-9487-00e8197bbb2d
+
+	/// Variação do componente contra um ano antes (para saldo médio, compara o saldo no fim do período).
+	measure 'Componente AH %' =
+			VAR Conta = SELECTEDVALUE(dim_indicador_componente[conta_padrao_id])
+			VAR EhTTM = SELECTEDVALUE(dim_indicador_componente[base]) = "TTM"
+			VAR Atual = CALCULATE(IF(EhTTM, [Valor TTM], [Valor Trimestre]), REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = Conta)
+			VAR Anterior = CALCULATE(IF(EhTTM, [Valor TTM Ano Anterior], [Valor Ano Anterior]), REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = Conta)
+			RETURN
+			    IF(
+			        HASONEVALUE(dim_indicador[indicador_id]) && NOT ISBLANK(Atual),
+			        DIVIDE(Atual - Anterior, ABS(Anterior))
+			    )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Componentes
+		lineageTag: 939d19ca-c114-5742-bb51-baca4d8f6b3f
+
+	/// Cor da variação do componente, pela polaridade da conta.
+	measure 'Cor Componente AH' =
+			VAR Variacao = [Componente AH %]
+			VAR Polaridade = COALESCE(CALCULATE(MAX(dim_conta[polaridade]), REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = SELECTEDVALUE(dim_indicador_componente[conta_padrao_id])), 0)
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK(Variacao), BLANK(),
+			        Variacao = 0 || Polaridade = 0, "#9c9c9c",
+			        Variacao * Polaridade > 0, "#53c556",
+			        "#eb6263"
+			    )
+		isHidden
+		displayFolder: Componentes
+		lineageTag: b60920d3-cedb-5ed5-aca5-e9edcc3e5006
+
+	/// Mesmo valor de Componente Valor, para o minigráfico: sem HASONEVALUE, que dentro do minigráfico não
+	/// reconhece o filtro da linha e deixa a série vazia (conferido em teste no Desktop).
+	measure 'Componente Tendência' =
+			AVERAGEX(
+			    dim_indicador_componente,
+			    VAR Conta = dim_indicador_componente[conta_padrao_id]
+			    VAR Saldo = CALCULATE([Saldo Final], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = Conta)
+			    RETURN
+			        SWITCH(
+			            dim_indicador_componente[base],
+			            "TTM", CALCULATE([TTM na Última Data], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = Conta),
+			            "Saldo", Saldo,
+			            "Saldo médio",
+			                VAR UltimaData = CALCULATE(MAX(fato_contas[dt_fim]), REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = Conta)
+			                VAR SaldoAnoAntes =
+			                    CALCULATE(
+			                        [Saldo Final],
+			                        REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = Conta,
+			                        SAMEPERIODLASTYEAR(FILTER(VALUES(dim_calendario[data]), dim_calendario[data] <= UltimaData))
+			                    )
+			                RETURN IF(NOT ISBLANK(Saldo) && NOT ISBLANK(SaldoAnoAntes), (Saldo + SaldoAnoAntes) / 2)
+			        )
+			)
+		formatString: #,0
+		isHidden
+		displayFolder: Componentes
+		lineageTag: ddcce32f-3349-5da1-96e9-91dd125aedeb
+
+	column cnpj_cia
+		dataType: string
+		isHidden
+		lineageTag: e04c371d-796a-5f41-be98-be5b31376aa2
+		summarizeBy: none
+		sourceColumn: cnpj_cia
+
+		annotation SummarizationSetBy = Automatic
+
+	column dt_fim
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: 48ff0611-0915-546d-8ca8-b378a7399fae
+		summarizeBy: none
+		sourceColumn: dt_fim
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ano_fiscal
+		dataType: int64
+		lineageTag: 18a6670d-df72-538f-a39f-3bf36acd27ec
+		summarizeBy: none
+		sourceColumn: ano_fiscal
+
+		annotation SummarizationSetBy = Automatic
+
+	column trimestre_fiscal
+		dataType: int64
+		lineageTag: 71b12dcd-7486-5dbb-8d35-68f4277e9e92
+		summarizeBy: none
+		sourceColumn: trimestre_fiscal
+
+		annotation SummarizationSetBy = Automatic
+
+	column tipo_doc
+		dataType: string
+		lineageTag: c858a3fb-b578-5b36-888d-e5b4d754fd8e
+		summarizeBy: none
+		sourceColumn: tipo_doc
+
+		annotation SummarizationSetBy = Automatic
+
+	column conta_padrao_id
+		dataType: string
+		isHidden
+		lineageTag: 94ac0670-f478-5aa9-98c3-8f53d34c6560
+		summarizeBy: none
+		sourceColumn: conta_padrao_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column vl_trimestre
+		dataType: double
+		isHidden
+		lineageTag: e59badac-b466-5077-a0b1-33fd17d83a9b
+		summarizeBy: sum
+		sourceColumn: vl_trimestre
+
+		annotation SummarizationSetBy = Automatic
+
+	column vl_acumulado_ano
+		dataType: double
+		isHidden
+		lineageTag: 49be7728-c801-54ba-9987-c0dfaf819fab
+		summarizeBy: sum
+		sourceColumn: vl_acumulado_ano
+
+		annotation SummarizationSetBy = Automatic
+
+	column vl_ttm
+		dataType: double
+		isHidden
+		lineageTag: e469ee4a-56b1-5819-b83b-e32040af8438
+		summarizeBy: sum
+		sourceColumn: vl_ttm
+
+		annotation SummarizationSetBy = Automatic
+
+	column origem_trimestre
+		dataType: string
+		lineageTag: 6e5f0418-50bc-5bf6-a2d6-a5b83304e2e2
+		summarizeBy: none
+		sourceColumn: origem_trimestre
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fato_contas = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "fato_contas.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

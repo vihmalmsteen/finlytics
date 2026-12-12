@@ -1,0 +1,83 @@
+/// Índices financeiros: grupo, unidade ('x', '%' guardado como fração, 'dias') e fórmula.
+table dim_indicador
+	lineageTag: c9be2477-99af-5aa1-b5a4-03ffba516373
+
+	column indicador_id
+		dataType: string
+		lineageTag: f1446699-2762-5d8f-8dc9-5e3d36dfd1fd
+		summarizeBy: none
+		sourceColumn: indicador_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column grupo
+		dataType: string
+		lineageTag: 1a853c7d-24a1-55f1-8a42-c8180d3fa362
+		summarizeBy: none
+		sourceColumn: grupo
+		sortByColumn: ordem_grupo
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome
+		dataType: string
+		lineageTag: 3427eb89-b523-54ac-bf28-5987623770df
+		summarizeBy: none
+		sourceColumn: nome
+		sortByColumn: ordem_exibicao
+
+		annotation SummarizationSetBy = Automatic
+
+	column unidade
+		dataType: string
+		lineageTag: 4239ba0c-18e8-567d-bca5-3f42bfc4ba79
+		summarizeBy: none
+		sourceColumn: unidade
+
+		annotation SummarizationSetBy = Automatic
+
+	column formula
+		dataType: string
+		lineageTag: 399797b2-2f9b-5a92-93de-72e576690f13
+		summarizeBy: none
+		sourceColumn: formula
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordem_exibicao
+		dataType: int64
+		isHidden
+		lineageTag: 8005589e-cd60-5241-b94f-656afc78f35c
+		summarizeBy: none
+		sourceColumn: ordem_exibicao
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordem_grupo
+		dataType: int64
+		isHidden
+		lineageTag: ed737c5d-cc7f-5475-9d20-487bd3f59fb3
+		summarizeBy: none
+		sourceColumn: ordem_grupo
+
+		annotation SummarizationSetBy = Automatic
+
+	column polaridade
+		dataType: int64
+		isHidden
+		lineageTag: 0bdbebc9-9b33-5fba-b44a-740752b3dea1
+		summarizeBy: none
+		sourceColumn: polaridade
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_indicador = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_indicador.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

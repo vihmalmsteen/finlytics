@@ -1,0 +1,25 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "indicadores",
+  "displayName": "Indicadores",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "visualInteractions": [
+    {
+      "source": "ind_matriz",
+      "target": "ind_evolucao",
+      "type": "DataFilter"
+    },
+    {
+      "source": "ind_matriz",
+      "target": "ind_componentes",
+      "type": "DataFilter"
+    },
+    {
+      "source": "ind_matriz",
+      "target": "ind_componentes_evolucao",
+      "type": "DataFilter"
+    }
+  ]
+}

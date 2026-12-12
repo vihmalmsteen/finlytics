@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "vg_kpi_4",
+  "position": {
+    "x": 968,
+    "y": 104,
+    "z": 4000,
+    "height": 128,
+    "width": 299,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Lucro Líquido TTM"
+                }
+              },
+              "queryRef": "fato_contas.Lucro Líquido TTM",
+              "nativeQueryRef": "Lucro Líquido TTM",
+              "displayName": "Lucro líquido (TTM)"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

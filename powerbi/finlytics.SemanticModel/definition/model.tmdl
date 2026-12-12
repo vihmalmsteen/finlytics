@@ -1,0 +1,25 @@
+model Model
+	culture: pt-BR
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: pt-BR
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode"]
+
+annotation PBI_QueryOrder = ["PastaDados", "dim_empresa", "dim_conta", "dim_indicador", "dim_calendario", "fato_contas", "fato_indicadores", "dim_indicador_componente"]
+
+ref table dim_empresa
+ref table dim_conta
+ref table dim_indicador
+ref table dim_calendario
+ref table fato_contas
+ref table fato_indicadores
+ref table dim_indicador_componente
+
+ref cultureInfo pt-BR
+

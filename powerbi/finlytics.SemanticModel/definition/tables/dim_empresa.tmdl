@@ -1,0 +1,142 @@
+/// Uma linha por companhia com dados na base: cadastro da CVM e plano de contas do documento mais recente.
+table dim_empresa
+	lineageTag: fa066a9c-8ed6-50d7-aefd-4e9c4a356e60
+
+	column cnpj_cia
+		dataType: string
+		lineageTag: 5f13afdc-d361-570a-844f-b5429bbcfb48
+		summarizeBy: none
+		sourceColumn: cnpj_cia
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome
+		dataType: string
+		lineageTag: bba8d3e1-212e-58a1-8ab3-d5d9879581af
+		summarizeBy: none
+		sourceColumn: nome
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome_comercial
+		dataType: string
+		lineageTag: ef7bdc1a-1b37-573b-afab-861e1dea79f1
+		summarizeBy: none
+		sourceColumn: nome_comercial
+
+		annotation SummarizationSetBy = Automatic
+
+	column cd_cvm
+		dataType: string
+		lineageTag: 12fff7db-a0aa-52ba-96a1-703bb287c863
+		summarizeBy: none
+		sourceColumn: cd_cvm
+
+		annotation SummarizationSetBy = Automatic
+
+	column setor
+		dataType: string
+		lineageTag: 1832bed6-20d7-53ba-9979-64ceb4add381
+		summarizeBy: none
+		sourceColumn: setor
+
+		annotation SummarizationSetBy = Automatic
+
+	column situacao
+		dataType: string
+		lineageTag: 496985d3-23ab-5645-a742-dcaa80aafc2f
+		summarizeBy: none
+		sourceColumn: situacao
+
+		annotation SummarizationSetBy = Automatic
+
+	column tipo_mercado
+		dataType: string
+		lineageTag: b4234ead-5589-500e-bdb0-4f00556d2937
+		summarizeBy: none
+		sourceColumn: tipo_mercado
+
+		annotation SummarizationSetBy = Automatic
+
+	column categoria_registro
+		dataType: string
+		lineageTag: a866eab9-610d-5ec5-8b90-e880eaf2b0fb
+		summarizeBy: none
+		sourceColumn: categoria_registro
+
+		annotation SummarizationSetBy = Automatic
+
+	column controle_acionario
+		dataType: string
+		lineageTag: 342b0caa-bdb7-58d2-ac9b-f60e3f7af980
+		summarizeBy: none
+		sourceColumn: controle_acionario
+
+		annotation SummarizationSetBy = Automatic
+
+	column uf
+		dataType: string
+		lineageTag: d2beb1b8-8e89-55d7-8de3-474d98e9a371
+		summarizeBy: none
+		sourceColumn: uf
+
+		annotation SummarizationSetBy = Automatic
+
+	column plano_contas
+		dataType: string
+		lineageTag: 47e50511-d576-59cc-93dd-099044cf2745
+		summarizeBy: none
+		sourceColumn: plano_contas
+
+		annotation SummarizationSetBy = Automatic
+
+	column primeiro_periodo
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 9f8ec930-7ea7-5302-a322-31acfdadac08
+		summarizeBy: none
+		sourceColumn: primeiro_periodo
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ultimo_periodo
+		dataType: dateTime
+		formatString: Short Date
+		lineageTag: 8dd38e13-3015-5efc-8213-0b32a198dd79
+		summarizeBy: none
+		sourceColumn: ultimo_periodo
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	/// Setor da CVM padronizado (holdings no setor de origem); ver referencias/de_para_setores.csv.
+	column subsetor
+		dataType: string
+		lineageTag: 1b11ec5a-9ba8-5515-bc70-ba378ec457fb
+		summarizeBy: none
+		sourceColumn: subsetor
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Setor original do cadastro da CVM.
+	column setor_cvm
+		dataType: string
+		lineageTag: 5b14f768-c10a-5252-ae30-eb97551d32d9
+		summarizeBy: none
+		sourceColumn: setor_cvm
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_empresa = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_empresa.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

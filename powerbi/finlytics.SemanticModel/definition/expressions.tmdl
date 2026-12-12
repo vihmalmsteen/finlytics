@@ -1,0 +1,6 @@
+/// Pasta com os Parquet gerados por 5_exportar_powerbi.py. Ajuste se o projeto mudar de lugar.
+expression PastaDados = "C:\Users\vitor\Desktop\finlytics\powerbi\dados\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 616aa779-4f45-5351-aa7e-ea0e705a1191
+
+	annotation PBI_ResultType = Text
+

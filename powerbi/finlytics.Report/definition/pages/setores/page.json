@@ -1,0 +1,30 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "setores",
+  "displayName": "Setores",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "visualInteractions": [
+    {
+      "source": "set_filtro_indicador",
+      "target": "set_matriz",
+      "type": "NoFilter"
+    },
+    {
+      "source": "set_ranking",
+      "target": "set_matriz",
+      "type": "NoFilter"
+    },
+    {
+      "source": "set_ranking",
+      "target": "set_evolucao",
+      "type": "DataFilter"
+    },
+    {
+      "source": "set_matriz",
+      "target": "set_evolucao",
+      "type": "DataFilter"
+    }
+  ]
+}
