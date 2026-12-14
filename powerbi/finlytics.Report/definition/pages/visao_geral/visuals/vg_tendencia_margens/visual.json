@@ -217,6 +217,27 @@
                           "Value": "'BANCO_CUSTO_CREDITO'"
                         }
                       }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'SEG_COMBINADO'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'SEG_SINISTRALIDADE'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'SEG_DESP_ADMINISTRATIVAS'"
+                        }
+                      }
                     ]
                   ]
                 }

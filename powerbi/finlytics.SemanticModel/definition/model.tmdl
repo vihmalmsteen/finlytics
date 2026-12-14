@@ -11,7 +11,7 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode"]
 
-annotation PBI_QueryOrder = ["PastaDados", "dim_empresa", "dim_conta", "dim_indicador", "dim_calendario", "fato_contas", "fato_indicadores", "dim_indicador_componente", "dim_subsetor", "dim_empresa_ranking", "dim_banco", "dim_metrica_banco", "fato_bancos", "dim_banco_ranking"]
+annotation PBI_QueryOrder = ["PastaDados", "dim_empresa", "dim_conta", "dim_indicador", "dim_calendario", "fato_contas", "fato_indicadores", "dim_indicador_componente", "dim_subsetor", "dim_empresa_ranking", "dim_banco", "dim_metrica_banco", "fato_bancos", "dim_banco_ranking", "dim_seguradora", "dim_metrica_seguro", "fato_seguros", "fato_seguros_ramo", "dim_seguradora_ranking", "fato_resseguro_ramo", "fato_previdencia"]
 
 ref table dim_empresa
 ref table dim_conta
@@ -26,6 +26,13 @@ ref table dim_banco
 ref table dim_metrica_banco
 ref table fato_bancos
 ref table dim_banco_ranking
+ref table dim_seguradora
+ref table dim_metrica_seguro
+ref table fato_seguros
+ref table fato_seguros_ramo
+ref table dim_seguradora_ranking
+ref table fato_resseguro_ramo
+ref table fato_previdencia
 
 ref cultureInfo pt-BR
 

@@ -3,7 +3,8 @@
 Guarda, por papel e trimestre, o fechamento do último pregão do trimestre e o volume negociado no
 trimestre (para escolher o papel mais líquido de cada classe). Entram só papéis do mercado à
 vista (lote padrão e situações especiais, ver CODIGOS_BDI), cujas quatro primeiras letras são de empresas com ações em bolsa (códigos de
-negociação do FCA, em valores_mobiliarios). Os preços não são ajustados por proventos: valem para
+negociação do FCA, em valores_mobiliarios, mais referencias/tickers_complementares.csv para quem
+tem código inválido no FCA, como o BTG). Os preços não são ajustados por proventos: valem para
 o valor de mercado na data, com a quantidade de ações da mesma data.
 
 Layout do COTAHIST (posições a partir de 1): tipo de registro 1-2, data 3-10, código BDI 11-12,
@@ -29,6 +30,7 @@ from urllib3.util.retry import Retry
 DB_PATH = Path("demonstrativos_cvm.db")
 URL = "https://bvmf.bmfbovespa.com.br/InstDados/SerHist/COTAHIST_A{ano}.ZIP"
 TIPOS_ACAO = ("Ações Ordinárias", "Ações Preferenciais", "Units")
+ARQUIVO_TICKERS = Path("referencias") / "tickers_complementares.csv"
 # Códigos BDI das ações: lote padrão (02) e as situações especiais (05 sancionadas, 06 concordatárias,
 # 07 recuperação extrajudicial, 08 recuperação judicial, 09 RAET), em que negociam, por exemplo,
 # Americanas e Light.
@@ -50,9 +52,12 @@ CREATE TABLE IF NOT EXISTS cotacoes_trimestre (
 
 
 def raizes_listadas(conn: sqlite3.Connection) -> set[bytes]:
+    """Raízes dos códigos do FCA, mais os de ARQUIVO_TICKERS (empresas com código inválido no FCA)."""
     tickers = [r[0] for r in conn.execute(
         f"SELECT DISTINCT CODIGO_NEGOCIACAO FROM valores_mobiliarios WHERE MERCADO = 'Bolsa' "
         f"AND VALOR_MOBILIARIO IN ({', '.join('?' for _ in TIPOS_ACAO)})", TIPOS_ACAO)]
+    if ARQUIVO_TICKERS.exists():
+        tickers += pd.read_csv(ARQUIVO_TICKERS, sep=";", dtype=str)["ticker"].tolist()
     return {t.strip().upper()[:4].encode() for t in tickers if t and len(t.strip()) >= 5}
 
 

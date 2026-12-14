@@ -1,0 +1,616 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "seg_matriz",
+  "position": {
+    "x": 24,
+    "y": 664,
+    "z": 1000,
+    "height": 392,
+    "width": 1872,
+    "tabOrder": 10000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_seguradora"
+                    }
+                  },
+                  "Property": "ramo_seguros"
+                }
+              },
+              "queryRef": "dim_seguradora.ramo_seguros",
+              "nativeQueryRef": "ramo_seguros",
+              "active": true,
+              "displayName": "Ramo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_seguradora"
+                    }
+                  },
+                  "Property": "nome"
+                }
+              },
+              "queryRef": "dim_seguradora.nome",
+              "nativeQueryRef": "nome",
+              "active": true,
+              "displayName": "Seguradora"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Grupo da Seguradora"
+                }
+              },
+              "queryRef": "fato_seguros.Grupo da Seguradora",
+              "nativeQueryRef": "Grupo da Seguradora",
+              "displayName": "Grupo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Prêmios Emitidos (R$ bi)"
+                }
+              },
+              "queryRef": "fato_seguros.Prêmios Emitidos (R$ bi)",
+              "nativeQueryRef": "Prêmios Emitidos (R$ bi)",
+              "displayName": "Prêmios (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Participação nos Prêmios"
+                }
+              },
+              "queryRef": "fato_seguros.Participação nos Prêmios",
+              "nativeQueryRef": "Participação nos Prêmios",
+              "displayName": "Part. nos prêmios"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Sinistralidade (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Sinistralidade (seguros)",
+              "nativeQueryRef": "Sinistralidade (seguros)",
+              "displayName": "Sinistralidade"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Comissionamento (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Comissionamento (seguros)",
+              "nativeQueryRef": "Comissionamento (seguros)",
+              "displayName": "Comissionamento"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Despesas Administrativas (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Despesas Administrativas (seguros)",
+              "nativeQueryRef": "Despesas Administrativas (seguros)",
+              "displayName": "Desp. adm."
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Índice Combinado (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Índice Combinado (seguros)",
+              "nativeQueryRef": "Índice Combinado (seguros)",
+              "displayName": "Combinado"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Índice Combinado Ampliado (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Índice Combinado Ampliado (seguros)",
+              "nativeQueryRef": "Índice Combinado Ampliado (seguros)",
+              "displayName": "Combinado ampliado"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "ROE (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.ROE (seguros)",
+              "nativeQueryRef": "ROE (seguros)",
+              "displayName": "ROE"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Solvência (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Solvência (seguros)",
+              "nativeQueryRef": "Solvência (seguros)",
+              "displayName": "Solvência"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fato_seguros"
+                  }
+                },
+                "Property": "Prêmios Emitidos (R$ bi)"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "expansionStates": [
+      {
+        "roles": [
+          "Rows"
+        ],
+        "levels": [
+          {
+            "queryRefs": [
+              "dim_seguradora.ramo_seguros"
+            ],
+            "isCollapsed": true,
+            "identityKeys": [
+              {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_seguradora"
+                    }
+                  },
+                  "Property": "ramo_seguros"
+                }
+              }
+            ],
+            "isPinned": true
+          },
+          {
+            "queryRefs": [
+              "dim_seguradora.nome"
+            ],
+            "isCollapsed": true,
+            "isPinned": true
+          }
+        ],
+        "root": {
+          "children": [
+            {
+              "identityValues": [
+                {
+                  "Literal": {
+                    "Value": "'Automóvel'"
+                  }
+                }
+              ],
+              "isToggled": true
+            }
+          ]
+        }
+      }
+    ],
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "rowSubtotalsPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnFormatting": [
+        {
+          "properties": {
+            "dataBars": {
+              "positiveColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#338ced'"
+                      }
+                    }
+                  }
+                }
+              },
+              "negativeColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#338ced'"
+                      }
+                    }
+                  }
+                }
+              },
+              "axisColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#474747'"
+                      }
+                    }
+                  }
+                }
+              },
+              "reverseDirection": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              },
+              "hideText": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fato_seguros.Participação nos Prêmios"
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnHeaders": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "rowHeaders": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Seguradoras por ramo'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Expanda um ramo para as seguradoras. Prêmios e participação somam; índices são a mediana do ramo (total = toda a seleção). Combinado abaixo de 100%: lucro na operação de seguro; ampliado inclui o resultado financeiro; solvência = PL ajustado / capital mínimo'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "9722994a2615f29ffcac",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_seguradora"
+              }
+            },
+            "Property": "ramo_seguros"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "03e6c0276907887f8b95",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_seguradora"
+              }
+            },
+            "Property": "nome"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "889e121409d215e96638",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Grupo da Seguradora"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "3a7d990ed51857644eb7",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Prêmios Emitidos (R$ bi)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "b095bed9aa677447b49f",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Participação nos Prêmios"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "1f36f49a10d3c109ddcc",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Sinistralidade (seguros)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "711fb74104941d371de7",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Comissionamento (seguros)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "7cd9dfa2100af9f78db0",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Despesas Administrativas (seguros)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "91f247dee4b4b95a25eb",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Índice Combinado (seguros)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "2c5df0bfe306bbe69a05",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Índice Combinado Ampliado (seguros)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "ce636af89db8273912bd",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "ROE (seguros)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "44280484c37c318c2c7f",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Solvência (seguros)"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

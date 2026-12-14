@@ -1,0 +1,67 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "res_kpi_comissoes",
+  "position": {
+    "x": 1103,
+    "y": 104,
+    "z": 5000,
+    "height": 128,
+    "width": 254,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_resseguro_ramo"
+                    }
+                  },
+                  "Property": "Comissões / Cessões Agregada"
+                }
+              },
+              "queryRef": "fato_resseguro_ramo.Comissões / Cessões Agregada",
+              "nativeQueryRef": "Comissões / Cessões Agregada",
+              "displayName": "Comissões / cessões (agregado)"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "21D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

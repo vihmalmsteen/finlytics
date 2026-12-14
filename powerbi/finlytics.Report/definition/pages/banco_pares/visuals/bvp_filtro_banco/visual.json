@@ -7,7 +7,7 @@
     "z": 12000,
     "height": 63.787513383152913,
     "width": 362.7914823666822,
-    "tabOrder": 12000
+    "tabOrder": 11000
   },
   "visual": {
     "visualType": "slicer",
@@ -69,23 +69,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "61d5bbbe278de9819960",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_banco"
-              }
-            },
-            "Property": "nome"
-          }
-        },
-        "type": "Categorical"
-      }
-    ]
   }
 }

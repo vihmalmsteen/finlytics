@@ -7,7 +7,7 @@
     "z": 8000,
     "height": 312,
     "width": 1872,
-    "tabOrder": 8000
+    "tabOrder": 7000
   },
   "visual": {
     "visualType": "clusteredBarChart",
@@ -156,7 +156,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Bancos do mesmo segmento do escolhido (sem escolha: todos), do maior para o menor; azul = banco escolhido'"
+                  "Value": "'Os 15 maiores pelo ativo do segmento do escolhido (sem escolha: do sistema), do maior para o menor valor; azul = banco escolhido, sempre incluído'"
                 }
               }
             }

@@ -12,6 +12,8 @@ Etapas (scripts em src/, cada um também roda sozinho com os próprios parâmetr
     1b_bancos_ifdata.py      camada de bancos pelo IF.data do Banco Central: com coleta, baixa os mesmos
                              anos; sem coleta, só recalcula os índices (lê a classificação de planos de
                              contas e as empresas da CVM, por isso roda depois do 4)
+    1d_seguros_susep.py      camada de seguros pelo SES da SUSEP: com coleta, baixa os mesmos anos (e o
+                             anterior, para o TTM); sem coleta, só recalcula os índices
     5_grupos_economicos.py   só com coleta: grupos econômicos pelo FRE (lê fact_trimestral; roda antes
                              da exportação, que lê o CSV que ele grava)
     6_exportar_powerbi.py    esquema estrela em Parquet para o Power BI
@@ -91,7 +93,7 @@ def main() -> None:
     if coletar:
         quantidade: int = perguntar_anos(ANOS_PADRAO, maximo=ano_atual - PRIMEIRO_ANO_CVM + 1)
         anos = [str(ano) for ano in range(ano_atual - quantidade + 1, ano_atual + 1)]
-        print(f"Coleta de {anos[0]} a {anos[-1]} (demonstrativos ~3 min, cotações da B3 ~3 min, bancos no IF.data ~8 min, grupos econômicos ~1 min).")
+        print(f"Coleta de {anos[0]} a {anos[-1]} (demonstrativos ~3 min, cotações da B3 ~3 min, bancos no IF.data ~8 min, seguros na SUSEP ~1 min, grupos econômicos ~1 min).")
     else:
         print("Sem coleta: reprocessando o banco existente.")
 
@@ -103,6 +105,7 @@ def main() -> None:
     rodar("3_trimestres_ttm.py")
     rodar("4_indicadores.py")
     rodar("1b_bancos_ifdata.py", *(["--anos", *anos] if coletar else ["--sem-coleta"]))
+    rodar("1d_seguros_susep.py", *(["--anos", *anos] if coletar else ["--sem-coleta"]))
     if coletar:
         rodar("5_grupos_economicos.py", "--anos", *anos)
     rodar("6_exportar_powerbi.py")

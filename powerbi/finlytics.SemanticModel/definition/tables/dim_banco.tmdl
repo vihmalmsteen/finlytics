@@ -69,6 +69,28 @@ table dim_banco
 
 		annotation SummarizationSetBy = Automatic
 
+	/// Posição pelo ativo na última data da camada, no sistema (vazia para quem parou de reportar). Usada no ranking da Banco vs. pares.
+	column posicao_ativo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: c5d27c69-4567-44b9-ae82-0a9b745744a9
+		summarizeBy: none
+		sourceColumn: posicao_ativo
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Posição pelo ativo na última data da camada, dentro do segmento.
+	column posicao_ativo_segmento
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 7d1e1d99-a018-4eb0-8c2e-ba7d4e9e9917
+		summarizeBy: none
+		sourceColumn: posicao_ativo_segmento
+
+		annotation SummarizationSetBy = Automatic
+
 	partition dim_banco = m
 		mode: import
 		source =

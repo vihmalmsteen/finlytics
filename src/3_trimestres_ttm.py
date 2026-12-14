@@ -91,11 +91,20 @@ CONTAS_DERIVADAS: list[tuple[str, str, str, int, list[tuple[str, int, bool, bool
         ("DRE_LAIR", 1, False, True),
         ("DRE_BANCO_PDD", -1, False, True),  # PDD vem negativa: somá-la de volta
     ]),
+    # Seguradoras: a receita das operações (prêmios ou receita de seguro) mais as comissões das
+    # corretoras do grupo (a BB Seguridade, holding, vive de comissões e equivalência).
+    ("DER_SEG_RECEITAS_OPERACIONAIS", "Resultado", "Receitas de Seguros e Comissões", 85, [
+        ("DRE_SEG_RECEITAS", 1, False, True),
+        ("DRE_SEG_RECEITA_COMISSOES", 1, False, False),
+    ]),
 ]
 
 VALOR_MERCADO = ("DER_VALOR_MERCADO", "Mercado", "Valor de Mercado", 90)
 ARQUIVO_UNITS = Path("referencias") / "units_b3.csv"
+ARQUIVO_TICKERS = Path("referencias") / "tickers_complementares.csv"  # códigos que faltam ou vêm inválidos no FCA
 TIPOS_ACAO = ("Ações Ordinárias", "Ações Preferenciais", "Units")
+SALTO_UNIDADE = 200   # valor bruto (ações × preço) que muda mais que isso de um trimestre ao outro: troca de unidade
+PICO_ISOLADO = 5      # valor de mercado tantas vezes acima (ou abaixo) dos dois trimestres vizinhos: descartado
 
 COLUNAS_VALOR: list[str] = ["vl_trimestre", "vl_acumulado_ano", "vl_ttm"]
 COLUNAS_SAIDA: list[str] = [
@@ -271,12 +280,19 @@ def valor_de_mercado(conn: sqlite3.Connection, base: pd.DataFrame) -> pd.DataFra
     """Valor de mercado por empresa e fim de trimestre (calendário), em linhas de fact_trimestral.
 
     Ações em circulação (integralizadas − tesouraria, ON e PN) do documento da data vezes o preço de
-    cada classe: o fechamento do papel mais líquido da classe no trimestre; sem cotação própria, a
-    unit dividida pelas ações por unit (referencias/units_b3.csv) ou o preço da outra classe.
-    A CVM publica a quantidade em ações ou em milhares de ações, sem dizer qual: fica a escala
-    (1 ou 1.000) que deixa o P/VP (sem PL positivo, o preço sobre a receita) mais perto de 1. A
-    alternativa erra por um fator de 1.000, então a escolha só falharia com P/VP real abaixo de
-    0,03 ou acima de 30. Sem as tabelas de cotações e composição, não calcula nada.
+    cada classe: o fechamento do papel mais líquido da classe no trimestre, ou a unit dividida pelas
+    ações por unit (referencias/units_b3.csv) quando ela negocia mais que o papel da classe (a ON
+    avulsa do BTG, rara, sai pelo dobro da parte dela na unit); sem nenhum dos dois, o preço da
+    outra classe.
+    A CVM publica a quantidade em ações ou em milhares de ações, sem dizer qual, e a mesma empresa
+    troca de unidade entre formulários. Cada data vota na escala (1 ou 1.000) que deixa o P/VP (sem
+    PL positivo, o preço sobre a receita) mais perto de 1; a escala vale para o trecho inteiro de
+    datas seguidas sem salto de SALTO_UNIDADE vezes no valor bruto, que só a troca de unidade
+    explica (desdobramento e grupamento mexem no preço na direção oposta). A maioria do trecho
+    decide, então um PL quase nulo ou uma margem fina numa data não vira a escala. Depois, um
+    trimestre PICO_ISOLADO vezes acima ou abaixo dos dois vizinhos sai: quantidade digitada errada
+    na CVM ou grupamento que já está nas ações mas não no preço. Sem as tabelas de cotações e
+    composição, não calcula nada.
     """
     existentes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     if not {"cotacoes_trimestre", "composicao_capital", "valores_mobiliarios"} <= existentes:
@@ -284,6 +300,9 @@ def valor_de_mercado(conn: sqlite3.Connection, base: pd.DataFrame) -> pd.DataFra
     tickers = pd.read_sql(
         f"SELECT DISTINCT CNPJ_CIA AS cnpj_cia, UPPER(TRIM(CODIGO_NEGOCIACAO)) AS ticker FROM valores_mobiliarios "
         f"WHERE MERCADO = 'Bolsa' AND VALOR_MOBILIARIO IN ({', '.join('?' for _ in TIPOS_ACAO)})", conn, params=TIPOS_ACAO)
+    if ARQUIVO_TICKERS.exists():
+        complementares = pd.read_csv(ARQUIVO_TICKERS, sep=";", dtype=str)[["cnpj_cia", "ticker"]]
+        tickers = pd.concat([complementares.assign(ticker=complementares["ticker"].str.strip().str.upper()), tickers], ignore_index=True)
     raizes = tickers.assign(raiz=tickers["ticker"].str[:4]).drop_duplicates(["raiz"])[["raiz", "cnpj_cia"]]
     cot = pd.read_sql("SELECT ticker, raiz, dt_fim, preco, volume FROM cotacoes_trimestre", conn, parse_dates=["dt_fim"]).merge(raizes, on="raiz")
     sufixo = cot["ticker"].str[4:]
@@ -293,8 +312,9 @@ def valor_de_mercado(conn: sqlite3.Connection, base: pd.DataFrame) -> pd.DataFra
     cot = cot[cot["classe"].notna() & ((cot["classe"] != "UNIT") | cot["acoes_por_unit"].notna())]
     cot.loc[cot["classe"] == "UNIT", "preco"] = cot["preco"] / cot["acoes_por_unit"]
     mais_liquido = cot.sort_values("volume").drop_duplicates(["cnpj_cia", "dt_fim", "classe"], keep="last")
-    precos = mais_liquido.pivot_table(index=["cnpj_cia", "dt_fim"], columns="classe", values="preco", aggfunc="first")
-    precos = precos.reindex(columns=["ON", "PN", "UNIT"])
+    precos = mais_liquido.pivot_table(index=["cnpj_cia", "dt_fim"], columns="classe", values=["preco", "volume"], aggfunc="first")
+    volumes = precos["volume"].reindex(columns=["ON", "PN", "UNIT"]).fillna(0).add_prefix("vol_")
+    precos = precos["preco"].reindex(columns=["ON", "PN", "UNIT"]).join(volumes)
 
     comp = pd.read_sql("SELECT * FROM composicao_capital", conn, parse_dates=["DT_REFER"])
     comp = comp.sort_values(["TIPO_DOC", "VERSAO"]).drop_duplicates(["CNPJ_CIA", "DT_REFER"], keep="last")  # DFP vence ITR
@@ -302,10 +322,11 @@ def valor_de_mercado(conn: sqlite3.Connection, base: pd.DataFrame) -> pd.DataFra
     on = (comp["QT_ACAO_ORDIN_CAP_INTEGR"].fillna(0) - comp["QT_ACAO_ORDIN_TESOURO"].fillna(0)).clip(lower=0)
     pn = (comp["QT_ACAO_PREF_CAP_INTEGR"].fillna(0) - comp["QT_ACAO_PREF_TESOURO"].fillna(0)).clip(lower=0)
     m = pd.DataFrame({"on": on, "pn": pn}).join(precos, how="inner")
-    preco_on = m["ON"].fillna(m["UNIT"]).fillna(m["PN"])
-    preco_pn = m["PN"].fillna(m["UNIT"]).fillna(m["ON"])
+    pela_unit = lambda classe: m["UNIT"].where(m["vol_UNIT"] > m[f"vol_{classe}"])
+    preco_on = pela_unit("ON").fillna(m["ON"]).fillna(m["UNIT"]).fillna(m["PN"])
+    preco_pn = pela_unit("PN").fillna(m["PN"]).fillna(m["UNIT"]).fillna(m["ON"])
     bruto = m["on"] * preco_on.fillna(0) + m["pn"] * preco_pn.fillna(0)
-    bruto = bruto[bruto > 0]
+    bruto = bruto[bruto > 0].sort_index()
 
     valores = base.pivot_table(index=["cnpj_cia", "dt_fim"], columns="conta_padrao_id", values="vl_trimestre", aggfunc="first")
     ttm = base.pivot_table(index=["cnpj_cia", "dt_fim"], columns="conta_padrao_id", values="vl_ttm", aggfunc="first")
@@ -313,10 +334,19 @@ def valor_de_mercado(conn: sqlite3.Connection, base: pd.DataFrame) -> pd.DataFra
     receita = ttm.get("DRE_RECEITA_LIQUIDA").reindex(bruto.index) if "DRE_RECEITA_LIQUIDA" in ttm else pd.Series(np.nan, index=bruto.index)
     referencia = pl.where(pl > 0, receita.where(receita > 0))
     distancia = lambda escala: (np.log10(bruto * escala / referencia)).abs()
-    escala = pd.Series(np.where(distancia(1000) < distancia(1), 1000.0, 1.0), index=bruto.index).where(referencia.notna())
-    moda = escala.groupby(level="cnpj_cia").agg(lambda s: s.mode().iloc[0] if s.notna().any() else 1.0)
-    escala = escala.fillna(pd.Series(escala.index.get_level_values("cnpj_cia"), index=escala.index).map(moda)).fillna(1.0)
-    valor = (bruto * escala).rename("vl_trimestre").reset_index()
+    voto = pd.Series(np.where(distancia(1000) < distancia(1), 1000.0, 1.0), index=bruto.index).where(referencia.notna())
+    salto = np.log10(bruto).groupby(level="cnpj_cia").diff().abs() > np.log10(SALTO_UNIDADE)
+    trecho = [bruto.index.get_level_values("cnpj_cia"), salto.groupby(level="cnpj_cia").cumsum()]
+    fatia_mil = (voto == 1000).groupby(trecho).transform("sum") / voto.notna().groupby(trecho).transform("sum")
+    escala = pd.Series(np.select([fatia_mil > 0.5, fatia_mil < 0.5], [1000.0, 1.0], np.nan), index=bruto.index)
+    valor = bruto * escala.fillna(voto).fillna(1.0)  # empate: o voto da própria data; sem referência: 1
+
+    log_valor = np.log10(valor)
+    antes = log_valor - log_valor.groupby(level="cnpj_cia").shift(1)
+    depois = log_valor - log_valor.groupby(level="cnpj_cia").shift(-1)
+    pico = (antes.abs() > np.log10(PICO_ISOLADO)) & (depois.abs() > np.log10(PICO_ISOLADO)) & (np.sign(antes) == np.sign(depois))
+    print(f"Valor de mercado: {int(salto.sum())} trocas de unidade nas ações; {int(pico.sum())} trimestres isolados descartados")
+    valor = valor[~pico].rename("vl_trimestre").reset_index()
 
     rotulos = base.drop_duplicates(["cnpj_cia", "dt_fim"])[["cnpj_cia", "dt_fim", "denom_cia", "ano_fiscal", "trimestre_fiscal"]]
     valor = valor.merge(rotulos, on=["cnpj_cia", "dt_fim"], how="inner")

@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "bvp_evolucao",
   "position": {
-    "x": 742,
-    "y": 248,
+    "x": 831.89548703861919,
+    "y": 248.50552088853323,
     "z": 7000,
-    "height": 480,
-    "width": 1154,
-    "tabOrder": 7000
+    "height": 479.73525690246254,
+    "width": 1064.4541295813642,
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "lineChart",
@@ -152,7 +152,7 @@
   "filterConfig": {
     "filters": [
       {
-        "name": "3eb7d3b92363a5a716cc",
+        "name": "b0a6dfa5d5b31598d0fe",
         "field": {
           "Column": {
             "Expression": {
@@ -166,7 +166,7 @@
         "type": "Categorical"
       },
       {
-        "name": "2703ede85c5d0334485b",
+        "name": "91d665fe69e17ffe2408",
         "field": {
           "Measure": {
             "Expression": {
@@ -180,7 +180,7 @@
         "type": "Advanced"
       },
       {
-        "name": "9ce1bfb2a4a109af4c75",
+        "name": "4dd83421841e200a0545",
         "field": {
           "Measure": {
             "Expression": {
@@ -194,7 +194,7 @@
         "type": "Advanced"
       },
       {
-        "name": "c5215c3a3e9ee44f252d",
+        "name": "19a64dd11965368d708c",
         "field": {
           "Measure": {
             "Expression": {

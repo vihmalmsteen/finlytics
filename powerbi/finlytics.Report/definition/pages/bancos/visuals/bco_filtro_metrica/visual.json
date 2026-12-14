@@ -4,10 +4,10 @@
   "position": {
     "x": 1478.6555030443292,
     "y": 20,
-    "z": 12000,
+    "z": 13000,
     "height": 64,
     "width": 260,
-    "tabOrder": 13000
+    "tabOrder": 12000
   },
   "visual": {
     "visualType": "slicer",
@@ -69,23 +69,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "b608fa1fd702790a3046",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_metrica_banco"
-              }
-            },
-            "Property": "nome"
-          }
-        },
-        "type": "Categorical"
-      }
-    ]
   }
 }

@@ -1,0 +1,124 @@
+/// Cessões de resseguro recebidas, recuperações e comissões dos últimos 12 meses por ressegurador, ramo e trimestre (SES da SUSEP; ramos agrupados em 1d_seguros_susep.py).
+table fato_resseguro_ramo
+	lineageTag: 4d3e9927-8143-4dd4-a151-c43168930f38
+
+	/// Cessões de resseguro recebidas (TTM) do contexto na data de referência da seleção.
+	measure 'Cessões por Ramo' =
+			VAR DataRef = CALCULATE(MAX(fato_resseguro_ramo[dt_fim]), ALLSELECTED(dim_seguradora), REMOVEFILTERS(fato_resseguro_ramo[ramo]))
+			RETURN
+			    CALCULATE(SUM(fato_resseguro_ramo[cessoes]), fato_resseguro_ramo[dt_fim] = DataRef)
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 9bf2d3d1-9d84-45ff-b458-8da740956f13
+
+	/// Recuperações de sinistros pagas pelos resseguradores (TTM).
+	measure 'Recuperações por Ramo' =
+			VAR DataRef = CALCULATE(MAX(fato_resseguro_ramo[dt_fim]), ALLSELECTED(dim_seguradora), REMOVEFILTERS(fato_resseguro_ramo[ramo]))
+			RETURN
+			    CALCULATE(SUM(fato_resseguro_ramo[recuperacoes]), fato_resseguro_ramo[dt_fim] = DataRef)
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: e0f27723-799c-4a8f-a1d2-b05ebd7d5ebd
+
+	/// Comissões pagas às cedentes (TTM).
+	measure 'Comissões de Resseguro por Ramo' =
+			VAR DataRef = CALCULATE(MAX(fato_resseguro_ramo[dt_fim]), ALLSELECTED(dim_seguradora), REMOVEFILTERS(fato_resseguro_ramo[ramo]))
+			RETURN
+			    CALCULATE(SUM(fato_resseguro_ramo[comissoes]), fato_resseguro_ramo[dt_fim] = DataRef)
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: b9893058-d47c-47e5-93b9-3fb397e8427e
+
+	/// Cessões de resseguro (TTM) em bilhões de reais.
+	measure 'Cessões por Ramo (R$ bi)' = DIVIDE([Cessões por Ramo], 1e9)
+		formatString: #,0.0
+		displayFolder: Seguros
+		lineageTag: 52331d61-2497-49d3-8f60-4c0d325d09cf
+
+	/// Cessões do ramo sobre as de todos os ramos, para os resseguradores do contexto.
+	measure 'Participação do Ramo no Resseguro' = DIVIDE([Cessões por Ramo], CALCULATE([Cessões por Ramo], REMOVEFILTERS(fato_resseguro_ramo[ramo])))
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 5c0fd259-8523-4dc3-8785-26eda59c6b96
+
+	/// Recuperações somadas sobre cessões somadas (ponderada pelo tamanho): a do mercado ou do ramo.
+	measure 'Recuperações / Cessões Agregada' = DIVIDE([Recuperações por Ramo], [Cessões por Ramo])
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 47d435bf-b2cb-4f58-bb99-42f32fc91e47
+
+	/// Comissões somadas sobre cessões somadas (ponderada pelo tamanho).
+	measure 'Comissões / Cessões Agregada' = DIVIDE([Comissões de Resseguro por Ramo], [Cessões por Ramo])
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 009dadc3-d03b-43f7-9c97-59199c9afb30
+
+	column cod_seguradora
+		dataType: string
+		isHidden
+		lineageTag: 147237dc-bd8d-48a2-9e38-6ff296bb5930
+		summarizeBy: none
+		sourceColumn: cod_seguradora
+
+		annotation SummarizationSetBy = Automatic
+
+	column dt_fim
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: b100c722-96d5-4b87-a6fb-fed5421e1474
+		summarizeBy: none
+		sourceColumn: dt_fim
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ramo
+		dataType: string
+		lineageTag: ed173881-b353-4866-9d3a-0132b965f93a
+		summarizeBy: none
+		sourceColumn: ramo
+
+		annotation SummarizationSetBy = Automatic
+
+	column cessoes
+		dataType: double
+		isHidden
+		lineageTag: 678d2297-6d8e-4bcc-9825-16245206706e
+		summarizeBy: sum
+		sourceColumn: cessoes
+
+		annotation SummarizationSetBy = Automatic
+
+	column recuperacoes
+		dataType: double
+		isHidden
+		lineageTag: 465f2e83-51d1-4c5a-a3e9-2654a07670ac
+		summarizeBy: sum
+		sourceColumn: recuperacoes
+
+		annotation SummarizationSetBy = Automatic
+
+	column comissoes
+		dataType: double
+		isHidden
+		lineageTag: 52671c1f-106b-402a-92e1-ac255e8878a4
+		summarizeBy: sum
+		sourceColumn: comissoes
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fato_resseguro_ramo = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "fato_resseguro_ramo.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

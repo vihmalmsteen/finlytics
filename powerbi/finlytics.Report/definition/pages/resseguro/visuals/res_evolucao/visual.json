@@ -1,0 +1,140 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "res_evolucao",
+  "position": {
+    "x": 1283,
+    "y": 248,
+    "z": 10000,
+    "height": 400,
+    "width": 613,
+    "tabOrder": 9000
+  },
+  "visual": {
+    "visualType": "lineChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_calendario"
+                    }
+                  },
+                  "Property": "trimestre_rotulo"
+                }
+              },
+              "queryRef": "dim_calendario.trimestre_rotulo",
+              "nativeQueryRef": "trimestre_rotulo",
+              "active": true
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_seguradora"
+                    }
+                  },
+                  "Property": "tipo_resseguro"
+                }
+              },
+              "queryRef": "dim_seguradora.tipo_resseguro",
+              "nativeQueryRef": "tipo_resseguro"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Valor Seguradora em Foco"
+                }
+              },
+              "queryRef": "fato_seguros.Valor Seguradora em Foco",
+              "nativeQueryRef": "Valor Seguradora em Foco",
+              "displayName": "Mediana"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_calendario"
+                  }
+                },
+                "Property": "trimestre_rotulo"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Título Evolução Resseguro em Foco"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Mediana por trimestre entre locais e entre admitidos e eventuais; métrica no filtro Métrica (sem escolha: índice combinado, só locais)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

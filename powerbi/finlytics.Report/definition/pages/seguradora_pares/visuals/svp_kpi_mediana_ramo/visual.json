@@ -1,0 +1,67 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "svp_kpi_mediana_ramo",
+  "position": {
+    "x": 883,
+    "y": 104,
+    "z": 3000,
+    "height": 128,
+    "width": 327,
+    "tabOrder": 2000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Mediana do Ramo em Foco (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Mediana do Ramo em Foco (seguros)",
+              "nativeQueryRef": "Mediana do Ramo em Foco (seguros)",
+              "displayName": "Mediana do ramo"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "21D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

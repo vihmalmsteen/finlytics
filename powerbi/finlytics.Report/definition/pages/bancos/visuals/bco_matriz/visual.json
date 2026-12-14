@@ -4,10 +4,10 @@
   "position": {
     "x": 24,
     "y": 664,
-    "z": 10000,
+    "z": 11000,
     "height": 392,
     "width": 1872,
-    "tabOrder": 11000
+    "tabOrder": 10000
   },
   "visual": {
     "visualType": "pivotTable",
@@ -185,6 +185,21 @@
               "queryRef": "fato_bancos.Inadimplência (bancos)",
               "nativeQueryRef": "Inadimplência (bancos)",
               "displayName": "Inadimplência"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_bancos"
+                    }
+                  },
+                  "Property": "P/VP (bancos)"
+                }
+              },
+              "queryRef": "fato_bancos.P/VP (bancos)",
+              "nativeQueryRef": "P/VP (bancos)",
+              "displayName": "P/VP"
             }
           ]
         }
@@ -341,6 +356,45 @@
             "metadata": "fato_bancos.Participação no Ativo"
           }
         }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnHeaders": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "rowHeaders": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "visualContainerObjects": {
@@ -386,5 +440,177 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "9efc82d2b68f30340e73",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_banco"
+              }
+            },
+            "Property": "segmento"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "91f39e0ddaa0d8ec20ac",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_banco"
+              }
+            },
+            "Property": "nome"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "0e5f00beddaf1ef4ba5c",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Ativo Total Bancos (R$ bi)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "009c689d02fc18411f11",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Participação no Ativo"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "c20428f02a1b155c65a6",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Basileia (bancos)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "ed4cfd86ff2611103a21",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Capital Principal (bancos)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "c55be072a79e575fc5c3",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "ROE (bancos)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "6bd36c60dae9b76ba726",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "NIM (bancos)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "8075bfa2d8ad6ad5c71c",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Eficiência (bancos)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "c7e2280cf5cb69643b8b",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Custo do Crédito (bancos)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "280e788b6918d6d0e72c",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Inadimplência (bancos)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "e088ba0a34fe5cb8259a",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "P/VP (bancos)"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

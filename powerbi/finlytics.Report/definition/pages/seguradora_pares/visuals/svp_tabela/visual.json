@@ -1,0 +1,205 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "svp_tabela",
+  "position": {
+    "x": 24,
+    "y": 248,
+    "z": 6000,
+    "height": 480,
+    "width": 702,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_metrica_seguro"
+                    }
+                  },
+                  "Property": "nome"
+                }
+              },
+              "queryRef": "dim_metrica_seguro.nome",
+              "nativeQueryRef": "nome",
+              "displayName": "Métrica"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Métrica Seguradora"
+                }
+              },
+              "queryRef": "fato_seguros.Métrica Seguradora",
+              "nativeQueryRef": "Métrica Seguradora",
+              "displayName": "Seguradora"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Mediana do Ramo (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Mediana do Ramo (seguros)",
+              "nativeQueryRef": "Mediana do Ramo (seguros)",
+              "displayName": "Mediana do ramo"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Mediana do Mercado (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Mediana do Mercado (seguros)",
+              "nativeQueryRef": "Mediana do Mercado (seguros)",
+              "displayName": "Mediana do mercado"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Posição no Ramo (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Posição no Ramo (seguros)",
+              "nativeQueryRef": "Posição no Ramo (seguros)",
+              "displayName": "Posição"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_metrica_seguro"
+                  }
+                },
+                "Property": "nome"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "values": [
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fato_seguros"
+                        }
+                      },
+                      "Property": "Cor vs Ramo (seguros)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "fato_seguros.Métrica Seguradora"
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Todas as métricas'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Seguradora em verde se melhor que a mediana do ramo, vermelho se pior; clique numa métrica para vê-la nos gráficos'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

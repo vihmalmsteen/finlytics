@@ -78,6 +78,51 @@
               "queryRef": "fato_contas.Margem EBITDA Agregada",
               "nativeQueryRef": "Margem EBITDA Agregada",
               "displayName": "Margem EBITDA agregada"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Valor de Mercado Agregado (R$ bi)"
+                }
+              },
+              "queryRef": "fato_contas.Valor de Mercado Agregado (R$ bi)",
+              "nativeQueryRef": "Valor de Mercado Agregado (R$ bi)",
+              "displayName": "Valor de mercado (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Participação no Valor de Mercado"
+                }
+              },
+              "queryRef": "fato_contas.Participação no Valor de Mercado",
+              "nativeQueryRef": "Participação no Valor de Mercado",
+              "displayName": "Part. no valor de mercado"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "P/L Agregado"
+                }
+              },
+              "queryRef": "fato_contas.P/L Agregado",
+              "nativeQueryRef": "P/L Agregado",
+              "displayName": "P/L agregado"
             }
           ]
         },
@@ -118,6 +163,21 @@
           }
         ]
       }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "visualContainerObjects": {
       "title": [

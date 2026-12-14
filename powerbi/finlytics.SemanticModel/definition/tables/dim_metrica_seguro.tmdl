@@ -1,0 +1,85 @@
+/// Métricas da camada de seguros: grupo, unidade ('R$', '%' como fração, 'x'), fórmula e polaridade.
+table dim_metrica_seguro
+	lineageTag: 467aed1e-aed5-4705-b6b8-c08e5289c863
+
+	column metrica_id
+		dataType: string
+		isHidden
+		lineageTag: f0a0cd79-f739-4a75-bc8e-440e22296b37
+		summarizeBy: none
+		sourceColumn: metrica_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column grupo
+		dataType: string
+		lineageTag: 6e0a2d79-184a-43e6-9205-62334c8f66f6
+		summarizeBy: none
+		sourceColumn: grupo
+		sortByColumn: ordem_grupo
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome
+		dataType: string
+		lineageTag: ddecf369-8fa5-4048-9452-e2b9dba27f99
+		summarizeBy: none
+		sourceColumn: nome
+		sortByColumn: ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column unidade
+		dataType: string
+		isHidden
+		lineageTag: 7b1fdef0-3f8c-40e1-bb57-f4c03c1cead0
+		summarizeBy: none
+		sourceColumn: unidade
+
+		annotation SummarizationSetBy = Automatic
+
+	column formula
+		dataType: string
+		lineageTag: 6bafaf01-14fd-4982-a684-630d535b1a66
+		summarizeBy: none
+		sourceColumn: formula
+
+		annotation SummarizationSetBy = Automatic
+
+	column polaridade
+		dataType: int64
+		isHidden
+		lineageTag: c73882d9-9b9e-48d0-8c21-f1f0faa6a77c
+		summarizeBy: none
+		sourceColumn: polaridade
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordem
+		dataType: int64
+		isHidden
+		lineageTag: d52d05e2-6b1b-489e-8f9d-e7c17a02c2bf
+		summarizeBy: none
+		sourceColumn: ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordem_grupo
+		dataType: int64
+		isHidden
+		lineageTag: 886efff1-32f4-4247-86a6-1452dd6fe15b
+		summarizeBy: none
+		sourceColumn: ordem_grupo
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_metrica_seguro = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_metrica_seguro.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

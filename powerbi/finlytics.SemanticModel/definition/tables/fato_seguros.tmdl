@@ -1,0 +1,569 @@
+/// Métricas da camada de seguros por seguradora e trimestre (SES da SUSEP; ver 1d_seguros_susep.py).
+table fato_seguros
+	lineageTag: 221dd595-e3cb-4f1b-a3a0-d3b39e3b8c6e
+
+	/// Valor da métrica na última data de cada seguradora no contexto; com várias seguradoras, a mediana entre elas. Exige uma única métrica.
+	measure 'Métrica Seguradora' =
+			VAR PorSeguradora =
+			    ADDCOLUMNS(
+			        VALUES(fato_seguros[cod_seguradora]),
+			        "@valor",
+			            VAR UltimaData = CALCULATE(MAX(fato_seguros[dt_fim]))
+			            RETURN CALCULATE(SUM(fato_seguros[valor]), fato_seguros[dt_fim] = UltimaData)
+			    )
+			RETURN
+			    IF(HASONEVALUE(dim_metrica_seguro[metrica_id]), MEDIANX(PorSeguradora, [@valor]))
+		displayFolder: Seguros
+		lineageTag: 0b1b5464-fcae-45b0-a43e-07325272bdad
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_metrica_seguro[unidade]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Auxiliar: última data da seleção, a mesma em todas as linhas de um visual (quem parou de reportar fica de fora das somas, em vez de aparecer com o último valor).
+	measure 'Data de Referência dos Seguros' = CALCULATE(MAX(fato_seguros[dt_fim]), ALLSELECTED(dim_seguradora))
+		formatString: dd/mm/yyyy
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 8e369cef-7873-4c6e-8eee-d3fae133ca20
+
+	/// Auxiliar: soma da métrica (de porte, em R$) entre as seguradoras do contexto na data de referência.
+	measure 'Soma Seguradoras na Data' =
+			VAR DataRef = [Data de Referência dos Seguros]
+			RETURN
+			    IF(HASONEVALUE(dim_metrica_seguro[metrica_id]),
+			        CALCULATE(SUM(fato_seguros[valor]), fato_seguros[dt_fim] = DataRef))
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: e9629729-7ffd-4585-92b5-67a2929156f2
+
+	/// Prêmios emitidos de seguros nos últimos 12 meses, somados entre as seguradoras do contexto.
+	measure 'Prêmios Emitidos Seguradoras' = CALCULATE([Soma Seguradoras na Data], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "PREMIOS_EMITIDOS")
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: 94874395-be4a-42fe-bf6a-2e24d948d5c6
+
+	/// Prêmios ganhos de seguros nos últimos 12 meses, somados entre as seguradoras do contexto.
+	measure 'Prêmios Ganhos Seguradoras' = CALCULATE([Soma Seguradoras na Data], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "PREMIOS_GANHOS")
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: e26342f7-d472-4337-b8c6-3718c2407a2e
+
+	/// Lucro líquido dos últimos 12 meses, somado entre as seguradoras do contexto.
+	measure 'Lucro TTM Seguradoras' = CALCULATE([Soma Seguradoras na Data], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "LUCRO_TTM")
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: 7d8f6be2-d80a-4ddb-b87d-fce803400378
+
+	/// Prêmios emitidos (TTM) em bilhões de reais (para tabelas).
+	measure 'Prêmios Emitidos (R$ bi)' = DIVIDE([Prêmios Emitidos Seguradoras], 1e9)
+		formatString: #,0.0
+		displayFolder: Seguros
+		lineageTag: 609eded4-b2d1-4d61-8128-487377d42266
+
+	/// Prêmios emitidos das seguradoras do contexto sobre os de todo o mercado de seguros da camada.
+	measure 'Participação nos Prêmios' = DIVIDE([Prêmios Emitidos Seguradoras], CALCULATE([Prêmios Emitidos Seguradoras], REMOVEFILTERS(dim_seguradora)))
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 2e6c07b2-5f6b-4dc4-a68b-0befcc147dcf
+
+	/// Seguradoras com prêmios de seguro nos 12 meses até a data de referência.
+	measure 'Seguradoras na Data' =
+			VAR DataRef = [Data de Referência dos Seguros]
+			RETURN
+			    CALCULATE(DISTINCTCOUNT(fato_seguros[cod_seguradora]), REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "PREMIOS_GANHOS", fato_seguros[dt_fim] = DataRef)
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: f5b171e3-5c96-4ea3-83de-b7d72c479bda
+
+	/// Auxiliar: posição da seguradora pelos prêmios emitidos entre as da seleção (1 = maior).
+	measure 'Posição nos Prêmios' = IF(NOT ISBLANK([Prêmios Emitidos Seguradoras]), RANKX(ALLSELECTED(dim_seguradora[nome]), [Prêmios Emitidos Seguradoras], , DESC, Dense))
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: e7758c96-189f-4669-8d0a-6aefee7e3053
+
+	/// Auxiliar: posição do grupo econômico pelos prêmios emitidos entre os da seleção (1 = maior).
+	measure 'Posição do Grupo nos Prêmios' = IF(NOT ISBLANK([Prêmios Emitidos Seguradoras]), RANKX(ALLSELECTED(dim_seguradora[grupo]), [Prêmios Emitidos Seguradoras], , DESC, Dense))
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 83561e87-94ae-47aa-a43c-9828cea08728
+
+	/// Sinistralidade; com várias seguradoras, a mediana.
+	measure 'Sinistralidade (seguros)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "SINISTRALIDADE")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 315a0cba-8e97-45f0-a018-669cf4a16d27
+
+	/// Comissionamento; com várias seguradoras, a mediana.
+	measure 'Comissionamento (seguros)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "COMISSIONAMENTO")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 8b4bcba2-2190-4fc7-b650-9c01e9fa85f1
+
+	/// Despesas administrativas sobre prêmios ganhos; com várias seguradoras, a mediana.
+	measure 'Despesas Administrativas (seguros)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "DESP_ADMINISTRATIVAS")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: f135684f-ed42-4836-8f4f-3af2d0907f54
+
+	/// Índice combinado; com várias seguradoras, a mediana.
+	measure 'Índice Combinado (seguros)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "COMBINADO")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: fcac28a4-49f4-47a2-a713-779a7896370f
+
+	/// Índice combinado ampliado (com o resultado financeiro); com várias seguradoras, a mediana.
+	measure 'Índice Combinado Ampliado (seguros)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "COMBINADO_AMPLIADO")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 7197ced2-05b8-43b1-a4df-ec61ad7fb98a
+
+	/// ROE pelo FIP da SUSEP; com várias seguradoras, a mediana.
+	measure 'ROE (seguros)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "ROE")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 5c6c2f28-4ed1-44e8-81bf-67771a03b688
+
+	/// PL ajustado sobre o capital mínimo requerido; com várias seguradoras, a mediana.
+	measure 'Solvência (seguros)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "SOLVENCIA")
+		formatString: 0%
+		displayFolder: Seguros
+		lineageTag: aa87accd-9b82-4c3a-a926-0f3386ad10e8
+
+	/// Mediana da métrica entre as seguradoras do(s) ramo(s) principal(is) em contexto, ignorando o filtro de seguradora.
+	measure 'Mediana do Ramo (seguros)' =
+			CALCULATE(
+			    [Métrica Seguradora],
+			    REMOVEFILTERS(dim_seguradora),
+			    TREATAS(VALUES(dim_seguradora[ramo_principal]), dim_seguradora[ramo_principal])
+			)
+		displayFolder: Seguros
+		lineageTag: 5a90d686-0007-4bbe-a3a7-de976444a332
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_metrica_seguro[unidade]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Mediana da métrica entre todas as seguradoras da camada.
+	measure 'Mediana do Mercado (seguros)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_seguradora))
+		displayFolder: Seguros
+		lineageTag: b233480a-c5f3-4d8a-8ef9-90ee94addcc0
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_metrica_seguro[unidade]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Posição da seguradora no ramo principal (1º = melhor, pela polaridade) e número de seguradoras com a métrica.
+	measure 'Posição no Ramo (seguros)' =
+			VAR Valor = [Métrica Seguradora]
+			VAR Polaridade = SELECTEDVALUE(dim_metrica_seguro[polaridade], 1)
+			VAR Pares =
+			    FILTER(
+			        ADDCOLUMNS(
+			            CALCULATETABLE(VALUES(dim_seguradora[cod_seguradora]), REMOVEFILTERS(dim_seguradora), TREATAS(VALUES(dim_seguradora[ramo_principal]), dim_seguradora[ramo_principal])),
+			            "@valor",
+			                VAR Seguradora = dim_seguradora[cod_seguradora]
+			                RETURN CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_seguradora), dim_seguradora[cod_seguradora] = Seguradora)
+			        ),
+			        NOT ISBLANK([@valor])
+			    )
+			VAR Melhores = COUNTROWS(FILTER(Pares, IF(Polaridade = -1, [@valor] < Valor, [@valor] > Valor)))
+			RETURN
+			    IF(
+			        HASONEVALUE(dim_seguradora[cod_seguradora]) && HASONEVALUE(dim_metrica_seguro[metrica_id]) && NOT ISBLANK(Valor) && Polaridade <> 0,
+			        FORMAT(Melhores + 1, "0") & "º de " & FORMAT(COUNTROWS(Pares), "0")
+			    )
+		displayFolder: Seguros
+		lineageTag: 20ec5cc1-76a8-464f-9ec9-e3cea2390ed5
+
+	/// Verde se a seguradora está melhor que a mediana do ramo (pela polaridade), vermelho se pior.
+	measure 'Cor vs Ramo (seguros)' =
+			VAR Valor = [Métrica Seguradora]
+			VAR Mediana = [Mediana do Ramo (seguros)]
+			VAR Polaridade = SELECTEDVALUE(dim_metrica_seguro[polaridade], 0)
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK(Valor) || ISBLANK(Mediana) || NOT HASONEVALUE(dim_seguradora[cod_seguradora]), BLANK(),
+			        Polaridade = 0 || Valor = Mediana, "#9c9c9c",
+			        (Valor - Mediana) * Polaridade > 0, "#53c556",
+			        "#eb6263"
+			    )
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 7843bfb6-6715-4ba6-8cdd-c3e8b6806f1e
+
+	/// Ramo principal da seguradora selecionada (grupo de comparação).
+	measure 'Ramo da Seguradora' = SELECTEDVALUE(dim_seguradora[ramo_principal], "Selecione uma seguradora")
+		displayFolder: Seguros
+		lineageTag: 5e84b884-b4be-4911-8564-4d4b971b7a47
+
+	/// Grupo econômico da seguradora (para tabelas; em branco com várias).
+	measure 'Grupo da Seguradora' = SELECTEDVALUE(dim_seguradora[grupo])
+		displayFolder: Seguros
+		lineageTag: 7fa322f2-2055-4b55-99e4-e83f326c4f92
+
+	/// Auxiliar: métrica em foco nas páginas de seguros (a escolhida no filtro Métrica ou clicada na tabela; sem escolha, índice combinado ou a primeira do grupo filtrado).
+	measure 'ID Métrica Seguro em Foco' =
+			VAR Padrao =
+			    IF(
+			        "COMBINADO" IN VALUES(dim_metrica_seguro[metrica_id]),
+			        "COMBINADO",
+			        MAXX(TOPN(1, dim_metrica_seguro, dim_metrica_seguro[ordem], ASC), dim_metrica_seguro[metrica_id])
+			    )
+			RETURN
+			    IF(HASONEVALUE(dim_metrica_seguro[metrica_id]), VALUES(dim_metrica_seguro[metrica_id]), Padrao)
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 6521193c-f34d-4bf5-86e3-dcff4e80552e
+
+	/// Nome da métrica em foco.
+	measure 'Métrica Seguro em Foco Nome' = LOOKUPVALUE(dim_metrica_seguro[nome], dim_metrica_seguro[metrica_id], [ID Métrica Seguro em Foco])
+		displayFolder: Seguros
+		lineageTag: f718f2e8-dccd-4b6e-9a6e-7999b03af4a1
+
+	/// Métrica em foco: valor da seguradora; com várias, a mediana.
+	measure 'Valor Seguradora em Foco' =
+			VAR Foco = [ID Métrica Seguro em Foco]
+			RETURN
+			    CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = Foco)
+		displayFolder: Seguros
+		lineageTag: 792bfc76-f005-43be-86ea-e31c31bc5174
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_metrica_seguro[unidade], dim_metrica_seguro[metrica_id], [ID Métrica Seguro em Foco]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Mediana do ramo principal na métrica em foco.
+	measure 'Mediana do Ramo em Foco (seguros)' =
+			VAR Foco = [ID Métrica Seguro em Foco]
+			RETURN
+			    CALCULATE([Mediana do Ramo (seguros)], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = Foco)
+		displayFolder: Seguros
+		lineageTag: 9eee4675-6249-46ce-9889-e866c06bd43a
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_metrica_seguro[unidade], dim_metrica_seguro[metrica_id], [ID Métrica Seguro em Foco]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Mediana de todas as seguradoras da camada na métrica em foco.
+	measure 'Mediana do Mercado em Foco (seguros)' =
+			VAR Foco = [ID Métrica Seguro em Foco]
+			RETURN
+			    CALCULATE([Mediana do Mercado (seguros)], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = Foco)
+		displayFolder: Seguros
+		lineageTag: 6a1107ae-7c31-4f20-8c5d-4bb15f6e802e
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_metrica_seguro[unidade], dim_metrica_seguro[metrica_id], [ID Métrica Seguro em Foco]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Posição da seguradora no ramo na métrica em foco; "–" sem seguradora escolhida, sem valor ou em métrica sem melhor/pior.
+	measure 'Posição em Foco (seguros)' =
+			VAR Foco = [ID Métrica Seguro em Foco]
+			VAR Posicao = CALCULATE([Posição no Ramo (seguros)], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = Foco)
+			RETURN
+			    IF(ISBLANK(Posicao), "–", Posicao)
+		displayFolder: Seguros
+		lineageTag: 2a6e88a1-f823-465b-9c17-c113c7cb602d
+
+	/// Ranking da página Seguradora vs. pares (eixo em dim_seguradora_ranking): valor da seguradora do eixo na métrica em foco, ignorando a segmentação Seguradora.
+	measure 'Valor no Ranking de Seguradoras' = CALCULATE([Valor Seguradora em Foco], REMOVEFILTERS(dim_seguradora[nome]))
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 7e2e5475-c563-4874-bac7-6111a6316a8b
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_metrica_seguro[unidade], dim_metrica_seguro[metrica_id], [ID Métrica Seguro em Foco]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Filtro do ranking: 1 para as 15 maiores pela receita operacional (prêmios, contribuições, receitas de capitalização ou cessões, na última data da camada) do grupo de comparação da escolhida, ou de todas sem escolha, e para a própria escolhida; só com valor na métrica em foco.
+	measure 'Mostrar no Ranking de Seguradoras' =
+			VAR RamoEscolhido = CALCULATE(SELECTEDVALUE(dim_seguradora[ramo_principal]), ALLSELECTED(dim_seguradora))
+			VAR Escolhida = CALCULATE(SELECTEDVALUE(dim_seguradora[cod_seguradora]), ALLSELECTED(dim_seguradora))
+			VAR RamoLinha = CALCULATE(SELECTEDVALUE(dim_seguradora[ramo_principal]), REMOVEFILTERS(dim_seguradora[nome]))
+			VAR Posicao =
+			    CALCULATE(
+			        IF(ISBLANK(RamoEscolhido), MAX(dim_seguradora[posicao_porte]), MAX(dim_seguradora[posicao_porte_ramo])),
+			        REMOVEFILTERS(dim_seguradora[nome])
+			    )
+			VAR EntreAsMaiores = NOT ISBLANK(Posicao) && Posicao <= 15
+			VAR EhAEscolhida = NOT ISBLANK(Escolhida) && SELECTEDVALUE(dim_seguradora_ranking[cod_seguradora]) = Escolhida
+			RETURN
+			    IF(
+			        NOT ISBLANK([Valor no Ranking de Seguradoras])
+			            && (ISBLANK(RamoEscolhido) || RamoLinha = RamoEscolhido)
+			            && (EntreAsMaiores || EhAEscolhida),
+			        1
+			    )
+		formatString: 0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 49a2db92-1e3d-4b72-9c42-9254e3fe7bcd
+
+	/// Azul na seguradora escolhida, cinza nas demais (todas azuis sem escolha).
+	measure 'Cor da Seguradora Escolhida' = IF(NOT ISFILTERED(dim_seguradora[nome]) || NOT ISEMPTY(dim_seguradora), "#338ced", "#707070")
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 36f40310-31ea-4323-8eb0-5e2f920c53eb
+
+	/// Título do ranking da página Seguradora vs. pares.
+	measure 'Título Ranking Seguradoras em Foco' = "Ranking do ramo: " & [Métrica Seguro em Foco Nome]
+		isHidden
+		displayFolder: Seguros
+		lineageTag: b0dcaa71-c59e-4c7e-b067-5405e51a09dc
+
+	/// Título do gráfico de evolução da página Seguradora vs. pares.
+	measure 'Título Evolução Seguradora em Foco' = "Seguradora vs. ramo e mercado: " & [Métrica Seguro em Foco Nome]
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 614744e5-355a-4d5c-aa81-2b2336d9aee0
+
+	/// Título do gráfico por ramo da página Seguros.
+	measure 'Título Ramos em Foco' = "Mediana por ramo: " & [Métrica Seguro em Foco Nome]
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 825f73aa-88c7-4bd4-b58e-f87bb4c69855
+
+	/// Título do gráfico por tipo de ressegurador da página Resseguro.
+	measure 'Título Evolução Resseguro em Foco' = "Mediana por tipo de ressegurador: " & [Métrica Seguro em Foco Nome]
+		isHidden
+		displayFolder: Seguros
+		lineageTag: aa26daea-db67-4559-8fe6-589bfb21a810
+
+	/// Reservas de VGBL e PGBL (provisão matemática de benefícios a conceder) somadas entre as entidades do contexto na data de referência.
+	measure 'Reservas de Previdência' = CALCULATE([Soma Seguradoras na Data], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "RESERVAS_PREV")
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: 7c455460-f6d0-4745-86af-609b87c0dfa9
+
+	/// Reservas de previdência em bilhões de reais.
+	measure 'Reservas de Previdência (R$ bi)' = DIVIDE([Reservas de Previdência], 1e9)
+		formatString: #,0.0
+		displayFolder: Seguros
+		lineageTag: 5e1ddbac-70bb-4c1b-ac30-00b4bbba37eb
+
+	/// Contribuições de VGBL, PGBL e previdência tradicional nos últimos 12 meses, somadas.
+	measure 'Contribuições de Previdência' = CALCULATE([Soma Seguradoras na Data], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "CONTRIBUICOES_PREV")
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: 9e9269c8-70fb-47f6-be5a-548aadeb559d
+
+	/// Resgates de VGBL, PGBL e tradicional nos últimos 12 meses, somados.
+	measure 'Resgates de Previdência' = CALCULATE([Soma Seguradoras na Data], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "RESGATES_PREV")
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: bb1923ac-a22d-4869-9a34-0e395ebc3e87
+
+	/// Contribuições − resgates nos últimos 12 meses, somados.
+	measure 'Captação Líquida de Previdência' = CALCULATE([Soma Seguradoras na Data], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "CAPTACAO_LIQUIDA_PREV")
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: c0b56200-cdc6-41be-aaf5-e06bcfc3a8d8
+
+	/// Contribuições de previdência (TTM) em bilhões de reais.
+	measure 'Contribuições (R$ bi)' = DIVIDE([Contribuições de Previdência], 1e9)
+		formatString: #,0.0
+		displayFolder: Seguros
+		lineageTag: 21edae23-34c9-4952-bd22-826c8f53d85c
+
+	/// Resgates de previdência (TTM) em bilhões de reais.
+	measure 'Resgates (R$ bi)' = DIVIDE([Resgates de Previdência], 1e9)
+		formatString: #,0.0
+		displayFolder: Seguros
+		lineageTag: b308eb32-fe85-4e25-8bf2-366667d76c64
+
+	/// Captação líquida de previdência (TTM) em bilhões de reais.
+	measure 'Captação Líquida (R$ bi)' = DIVIDE([Captação Líquida de Previdência], 1e9)
+		formatString: #,0.0
+		displayFolder: Seguros
+		lineageTag: 904e4f03-b5d3-45a8-b92b-aa366b556557
+
+	/// Reservas de previdência do contexto sobre as do mercado.
+	measure 'Participação nas Reservas' = DIVIDE([Reservas de Previdência], CALCULATE([Reservas de Previdência], REMOVEFILTERS(dim_seguradora)))
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 365774e0-cc65-4980-a8e5-4f81fa5a7976
+
+	/// Resgates somados (TTM) sobre reservas somadas na data: a do mercado ou do grupo, ponderada pelo tamanho.
+	measure 'Taxa de Resgate Agregada' = DIVIDE([Resgates de Previdência], [Reservas de Previdência])
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 4084f227-a478-4302-ad26-28acf70e1001
+
+	/// Entidades com contribuições de previdência nos 12 meses até a data de referência.
+	measure 'Entidades de Previdência na Data' =
+			VAR DataRef = [Data de Referência dos Seguros]
+			RETURN
+			    CALCULATE(DISTINCTCOUNT(fato_seguros[cod_seguradora]), REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "CONTRIBUICOES_PREV", fato_seguros[dt_fim] = DataRef)
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: 441d1270-72c4-4502-a73e-ffb2a23d31f0
+
+	/// Auxiliar: posição do grupo econômico pelas reservas de previdência (1 = maior).
+	measure 'Posição do Grupo nas Reservas' = IF(NOT ISBLANK([Reservas de Previdência]), RANKX(ALLSELECTED(dim_seguradora[grupo]), [Reservas de Previdência], , DESC, Dense))
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 28360acc-1d95-4c73-a940-4de1762cc03b
+
+	/// Receitas com títulos de capitalização nos últimos 12 meses, somadas.
+	measure 'Receitas de Capitalização' = CALCULATE([Soma Seguradoras na Data], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "RECEITAS_CAP")
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: ff85d28d-ec9f-4d16-99a9-5811e1427779
+
+	/// Resgates de títulos de capitalização nos últimos 12 meses, somados.
+	measure 'Resgates de Capitalização' = CALCULATE([Soma Seguradoras na Data], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "RESGATES_CAP")
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: d7fadaf1-0aff-470a-8924-fdc76ac156b1
+
+	/// Receitas de capitalização (TTM) em bilhões de reais.
+	measure 'Receitas de Capitalização (R$ bi)' = DIVIDE([Receitas de Capitalização], 1e9)
+		formatString: #,0.0
+		displayFolder: Seguros
+		lineageTag: b864d148-c769-46de-8f75-8dfa86064a67
+
+	/// Receitas de capitalização do contexto sobre as do mercado.
+	measure 'Participação na Capitalização' = DIVIDE([Receitas de Capitalização], CALCULATE([Receitas de Capitalização], REMOVEFILTERS(dim_seguradora)))
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: fe3e965c-54d7-4b42-892d-df43b70ad018
+
+	/// Entidades com receitas de capitalização nos 12 meses até a data de referência.
+	measure 'Sociedades de Capitalização na Data' =
+			VAR DataRef = [Data de Referência dos Seguros]
+			RETURN
+			    CALCULATE(DISTINCTCOUNT(fato_seguros[cod_seguradora]), REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "RECEITAS_CAP", fato_seguros[dt_fim] = DataRef)
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: aeba5176-a3be-4498-8422-ec96ab0b0618
+
+	/// Auxiliar: posição do grupo econômico pelas receitas de capitalização (1 = maior).
+	measure 'Posição do Grupo na Capitalização' = IF(NOT ISBLANK([Receitas de Capitalização]), RANKX(ALLSELECTED(dim_seguradora[grupo]), [Receitas de Capitalização], , DESC, Dense))
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 4aec8a8c-2723-4da0-8fb7-adb17acc829f
+
+	/// Prêmios de resseguro recebidos das cedentes nos últimos 12 meses (sem retrocessão), somados.
+	measure 'Cessões de Resseguro' = CALCULATE([Soma Seguradoras na Data], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "CESSOES_RESSEGURO")
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: 731c6712-5001-4c24-bf08-07e34050775b
+
+	/// Cessões de resseguro recebidas (TTM) em bilhões de reais.
+	measure 'Cessões de Resseguro (R$ bi)' = DIVIDE([Cessões de Resseguro], 1e9)
+		formatString: #,0.0
+		displayFolder: Seguros
+		lineageTag: f128686d-0cc5-4961-970f-c15093840397
+
+	/// Cessões recebidas pelos resseguradores do contexto sobre as do mercado.
+	measure 'Participação nas Cessões' = DIVIDE([Cessões de Resseguro], CALCULATE([Cessões de Resseguro], REMOVEFILTERS(dim_seguradora)))
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 2c00142d-ffea-4523-9b9e-1f25e19d7e8a
+
+	/// Fatia das cessões que fica com os resseguradores locais (os demais são admitidos ou eventuais, sediados no exterior).
+	measure 'Participação dos Resseguradores Locais' = DIVIDE(CALCULATE([Cessões de Resseguro], KEEPFILTERS(dim_seguradora[tipo_resseguro] = "Local")), [Cessões de Resseguro])
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 2f76894f-e231-4b8b-adf6-4e6f813faf84
+
+	/// Resseguradores com cessões recebidas nos 12 meses até a data de referência.
+	measure 'Resseguradores na Data' =
+			VAR DataRef = [Data de Referência dos Seguros]
+			RETURN
+			    CALCULATE(DISTINCTCOUNT(fato_seguros[cod_seguradora]), REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "CESSOES_RESSEGURO", fato_seguros[dt_fim] = DataRef)
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: d9e47612-5fb8-48ff-a920-6d493321e874
+
+	/// Auxiliar: posição do ressegurador pelas cessões recebidas (1 = maior).
+	measure 'Posição nas Cessões' = IF(NOT ISBLANK([Cessões de Resseguro]), RANKX(ALLSELECTED(dim_seguradora[nome]), [Cessões de Resseguro], , DESC, Dense))
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: bb2eae9d-bd17-4c9f-9305-e58bd3050672
+
+	/// Taxa de resgate; com várias entidades, a mediana.
+	measure 'Taxa de Resgate (previdência)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "TAXA_RESGATE")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 37247bd8-0073-4ad8-bb91-7e5c22d05164
+
+	/// Rendas com taxa de gestão sobre reservas médias; com várias entidades, a mediana.
+	measure 'Taxa de Gestão (previdência)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "TAXA_GESTAO")
+		formatString: 0.00%
+		displayFolder: Seguros
+		lineageTag: 5a96ef1c-7e56-4f9d-9511-a56902ec493c
+
+	/// Crescimento das reservas em 12 meses; com várias entidades, a mediana.
+	measure 'Crescimento das Reservas (previdência)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "CRESCIMENTO_RESERVAS")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 7c6165e6-381e-4eea-9bfe-e69664f8ed7b
+
+	/// Captação líquida sobre reservas médias; com várias entidades, a mediana.
+	measure 'Captação Líquida / Reservas (previdência)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "CAPTACAO_SOBRE_RESERVAS")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: f2493049-cc25-4fab-bd19-2d6722681cb5
+
+	/// Resgates sobre receitas de capitalização; com várias entidades, a mediana.
+	measure 'Resgates / Receitas (capitalização)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "RESGATES_SOBRE_RECEITAS_CAP")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 6e5bc601-6bfe-4966-8500-76d681d03c6c
+
+	/// Recuperações de sinistros sobre cessões recebidas; com vários resseguradores, a mediana.
+	measure 'Recuperações / Cessões (resseguro)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "SINISTRALIDADE_RESSEGURO")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 984af4f5-66ff-4a5a-8481-f58f2dfd1075
+
+	/// Comissões pagas às cedentes sobre cessões recebidas; com vários resseguradores, a mediana.
+	measure 'Comissões / Cessões (resseguro)' = CALCULATE([Métrica Seguradora], REMOVEFILTERS(dim_metrica_seguro), dim_metrica_seguro[metrica_id] = "COMISSAO_RESSEGURO")
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 90d3df0e-cba5-4c21-804d-96bc19827ab8
+
+	column cod_seguradora
+		dataType: string
+		isHidden
+		lineageTag: c872ed16-14f7-41bd-a5ff-a3a2edf87d2e
+		summarizeBy: none
+		sourceColumn: cod_seguradora
+
+		annotation SummarizationSetBy = Automatic
+
+	column dt_fim
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: 01dcef93-1e95-484d-a655-6b6c0fdcea19
+		summarizeBy: none
+		sourceColumn: dt_fim
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column metrica_id
+		dataType: string
+		isHidden
+		lineageTag: 6446bf75-9e09-4336-be3c-0c4c4f8f019b
+		summarizeBy: none
+		sourceColumn: metrica_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column valor
+		dataType: double
+		isHidden
+		lineageTag: ca6c8944-5837-4a2c-a2b0-d015312be926
+		summarizeBy: sum
+		sourceColumn: valor
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fato_seguros = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "fato_seguros.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,622 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "pcp_matriz",
+  "position": {
+    "x": 24,
+    "y": 664,
+    "z": 11000,
+    "height": 392,
+    "width": 1872,
+    "tabOrder": 10000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_seguradora"
+                    }
+                  },
+                  "Property": "grupo"
+                }
+              },
+              "queryRef": "dim_seguradora.grupo",
+              "nativeQueryRef": "grupo",
+              "active": true,
+              "displayName": "Grupo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_seguradora"
+                    }
+                  },
+                  "Property": "nome"
+                }
+              },
+              "queryRef": "dim_seguradora.nome",
+              "nativeQueryRef": "nome",
+              "active": false,
+              "displayName": "Entidade"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Reservas de Previdência (R$ bi)"
+                }
+              },
+              "queryRef": "fato_seguros.Reservas de Previdência (R$ bi)",
+              "nativeQueryRef": "Reservas de Previdência (R$ bi)",
+              "displayName": "Reservas (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Participação nas Reservas"
+                }
+              },
+              "queryRef": "fato_seguros.Participação nas Reservas",
+              "nativeQueryRef": "Participação nas Reservas",
+              "displayName": "Part. nas reservas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Contribuições (R$ bi)"
+                }
+              },
+              "queryRef": "fato_seguros.Contribuições (R$ bi)",
+              "nativeQueryRef": "Contribuições (R$ bi)",
+              "displayName": "Contribuições (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Resgates (R$ bi)"
+                }
+              },
+              "queryRef": "fato_seguros.Resgates (R$ bi)",
+              "nativeQueryRef": "Resgates (R$ bi)",
+              "displayName": "Resgates (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Captação Líquida (R$ bi)"
+                }
+              },
+              "queryRef": "fato_seguros.Captação Líquida (R$ bi)",
+              "nativeQueryRef": "Captação Líquida (R$ bi)",
+              "displayName": "Captação líquida (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Taxa de Resgate (previdência)"
+                }
+              },
+              "queryRef": "fato_seguros.Taxa de Resgate (previdência)",
+              "nativeQueryRef": "Taxa de Resgate (previdência)",
+              "displayName": "Taxa de resgate"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Crescimento das Reservas (previdência)"
+                }
+              },
+              "queryRef": "fato_seguros.Crescimento das Reservas (previdência)",
+              "nativeQueryRef": "Crescimento das Reservas (previdência)",
+              "displayName": "Crescimento das reservas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Taxa de Gestão (previdência)"
+                }
+              },
+              "queryRef": "fato_seguros.Taxa de Gestão (previdência)",
+              "nativeQueryRef": "Taxa de Gestão (previdência)",
+              "displayName": "Taxa de gestão"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Receitas de Capitalização (R$ bi)"
+                }
+              },
+              "queryRef": "fato_seguros.Receitas de Capitalização (R$ bi)",
+              "nativeQueryRef": "Receitas de Capitalização (R$ bi)",
+              "displayName": "Capitalização (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Participação na Capitalização"
+                }
+              },
+              "queryRef": "fato_seguros.Participação na Capitalização",
+              "nativeQueryRef": "Participação na Capitalização",
+              "displayName": "Part. capitalização"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Resgates / Receitas (capitalização)"
+                }
+              },
+              "queryRef": "fato_seguros.Resgates / Receitas (capitalização)",
+              "nativeQueryRef": "Resgates / Receitas (capitalização)",
+              "displayName": "Resgates / receitas"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "ROE (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.ROE (seguros)",
+              "nativeQueryRef": "ROE (seguros)",
+              "displayName": "ROE"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fato_seguros"
+                  }
+                },
+                "Property": "Reservas de Previdência (R$ bi)"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "expansionStates": [
+      {
+        "roles": [
+          "Rows"
+        ],
+        "levels": [
+          {
+            "queryRefs": [
+              "dim_seguradora.grupo"
+            ],
+            "isCollapsed": true,
+            "identityKeys": [
+              {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_seguradora"
+                    }
+                  },
+                  "Property": "grupo"
+                }
+              }
+            ],
+            "isPinned": true
+          },
+          {
+            "queryRefs": [
+              "dim_seguradora.nome"
+            ],
+            "isCollapsed": true,
+            "isPinned": true
+          }
+        ],
+        "root": {}
+      }
+    ],
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "rowSubtotalsPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnFormatting": [
+        {
+          "properties": {
+            "dataBars": {
+              "positiveColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#338ced'"
+                      }
+                    }
+                  }
+                }
+              },
+              "negativeColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#338ced'"
+                      }
+                    }
+                  }
+                }
+              },
+              "axisColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#474747'"
+                      }
+                    }
+                  }
+                }
+              },
+              "reverseDirection": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              },
+              "hideText": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fato_seguros.Participação nas Reservas"
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Grupos e entidades'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Expanda um grupo para as entidades. Valores em R$ somam; taxas são a mediana (total = toda a seleção). Taxa de resgate: resgates / reservas médias; taxa de gestão: rendas com taxa de gestão / reservas médias; crescimento das reservas inclui o rendimento'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "8fa8efb0323b77684fef",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_seguradora"
+              }
+            },
+            "Property": "grupo"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "6caade682e7f188dcfe7",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_seguradora"
+              }
+            },
+            "Property": "nome"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "ea495c2700ac85bb56e8",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Reservas de Previdência (R$ bi)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "716af2e809a46cedee4f",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Participação nas Reservas"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "fae903f497084e7d970c",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Contribuições (R$ bi)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "0ee9d4a69cb23b0dd5b0",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Resgates (R$ bi)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "143b1a17767e53d77efd",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Captação Líquida (R$ bi)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "dbca23325a1b44e91718",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Taxa de Resgate (previdência)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "5a8f6537bc4bd6496368",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Crescimento das Reservas (previdência)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "587898830ef121c18f4b",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Taxa de Gestão (previdência)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "e89d3f9499390fcc2ca4",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Receitas de Capitalização (R$ bi)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "540e57e463b8d5caa197",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Participação na Capitalização"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "3648a139dd1d4a6b4406",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Resgates / Receitas (capitalização)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "84e3b5e061af90633d01",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "ROE (seguros)"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

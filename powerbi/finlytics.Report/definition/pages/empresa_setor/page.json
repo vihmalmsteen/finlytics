@@ -275,6 +275,13 @@
                               "Value": "'Bancos'"
                             }
                           }
+                        ],
+                        [
+                          {
+                            "Literal": {
+                              "Value": "'Seguros'"
+                            }
+                          }
                         ]
                       ]
                     }

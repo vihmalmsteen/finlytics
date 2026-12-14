@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "emp_tabela",
   "position": {
-    "x": 23.456873917159342,
-    "y": 201.23528676299856,
+    "x": 23.920317518682342,
+    "y": 103.65470924762349,
     "z": 0,
-    "height": 479.01405683462229,
-    "width": 702.47164520335082,
-    "tabOrder": 1000
+    "height": 576.74543350600754,
+    "width": 701.662647214682,
+    "tabOrder": 0
   },
   "visual": {
     "visualType": "tableEx",

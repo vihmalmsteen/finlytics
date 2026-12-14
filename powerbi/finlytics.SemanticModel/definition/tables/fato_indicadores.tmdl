@@ -358,27 +358,54 @@ table fato_indicadores
 		displayFolder: Foco
 		lineageTag: ce4c4b69-4331-4a2c-bbef-4101d5a10d0b
 
-	/// Visão geral: margem EBITDA; para bancos, índice de eficiência.
-	measure 'Margem EBITDA ou Eficiência' = IF([Empresa É Banco], CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "BANCO_EFICIENCIA"), [Margem EBITDA])
+	/// Visão geral: margem EBITDA; para bancos, índice de eficiência; para seguradoras, índice combinado (nas holdings sem operação de seguro, equivalência patrimonial / LAIR).
+	measure 'Margem EBITDA ou Eficiência' =
+			SWITCH(
+			    TRUE(),
+			    [Empresa É Banco], CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "BANCO_EFICIENCIA"),
+			    [Empresa É Seguradora],
+			        COALESCE(
+			            CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "SEG_COMBINADO"),
+			            CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "SEG_EQUIVALENCIA_LAIR")
+			        ),
+			    [Margem EBITDA]
+			)
 		formatString: 0.0%
 		displayFolder: Visão Geral
 		lineageTag: 7bf4ad17-e9b3-484d-98e8-a05c13c3135e
 
-	/// Visão geral: dívida líquida com arrendamentos / EBITDA; para bancos, ativo / PL.
-	measure 'Alavancagem Visão Geral' = IF([Empresa É Banco], CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "BANCO_ALAVANCAGEM"), [Dív. Líq. c/ Arrend. / EBITDA])
-		formatString: 0.00"x"
+	/// Visão geral: dívida líquida com arrendamentos / EBITDA; para bancos, ativo / PL; para seguradoras, resultado financeiro / LAIR (em %).
+	measure 'Alavancagem Visão Geral' =
+			SWITCH(
+			    TRUE(),
+			    [Empresa É Banco], CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "BANCO_ALAVANCAGEM"),
+			    [Empresa É Seguradora], CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "SEG_RESULTADO_FIN_LAIR"),
+			    [Dív. Líq. c/ Arrend. / EBITDA]
+			)
 		displayFolder: Visão Geral
 		lineageTag: c163d663-6096-4e07-b250-329963a2127a
 
-	/// Indicador só dos índices do tipo de empresa em contexto (grupo Bancos para bancos, os demais para as outras): os gráficos de margens e de alavancagem da Visão geral trocam de séries sozinhos.
-	measure 'Indicador Visão Geral' = VAR Bancario = SELECTEDVALUE(dim_indicador[grupo]) = "Bancos" RETURN IF(Bancario = [Empresa É Banco], [Indicador])
+		formatStringDefinition = IF([Empresa É Seguradora], "0.0%", "0.00""x""")
+
+	/// Indicador só dos índices do tipo de empresa em contexto (grupo Bancos para bancos, Seguros para seguradoras, os demais para as outras): os gráficos de margens e de alavancagem da Visão geral trocam de séries sozinhos.
+	measure 'Indicador Visão Geral' =
+			VAR Grupo = SELECTEDVALUE(dim_indicador[grupo])
+			VAR Mostrar =
+			    SWITCH(
+			        TRUE(),
+			        [Empresa É Banco], Grupo = "Bancos",
+			        [Empresa É Seguradora], Grupo = "Seguros",
+			        NOT Grupo IN {"Bancos", "Seguros"}
+			    )
+			RETURN
+			    IF(Mostrar, [Indicador])
 		isHidden
 		displayFolder: Visão Geral
 		lineageTag: 80acbcd9-22a4-4cd1-ac60-1bcabe652394
 
 		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_indicador[unidade]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
 
-	/// Tamanho no ranking de empresas: receita líquida TTM; para bancos, que não têm receita líquida, receitas da intermediação financeira + receitas de serviços TTM.
+	/// Tamanho no ranking de empresas: receita líquida TTM; para bancos, que não têm receita líquida, receitas da intermediação financeira + receitas de serviços TTM; para seguradoras do plano próprio, receitas de seguros e comissões TTM.
 	measure 'Receita para Ranking' =
 			VAR Receita = [Receita Líquida TTM]
 			RETURN
@@ -387,6 +414,7 @@ table fato_indicadores
 			        Receita,
 			        CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DRE_BANCO_RECEITA_INTERMEDIACAO")
 			            + CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DRE_BANCO_RECEITA_SERVICOS")
+			            + CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_SEG_RECEITAS_OPERACIONAIS")
 			    )
 		formatString: #,0
 		isHidden

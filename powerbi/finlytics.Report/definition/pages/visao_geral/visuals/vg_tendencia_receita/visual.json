@@ -258,6 +258,20 @@
                           "Value": "'DER_BANCO_RESULTADO_ANTES_PDD'"
                         }
                       }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'DER_SEG_RECEITAS_OPERACIONAIS'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'DRE_LAIR'"
+                        }
+                      }
                     ]
                   ]
                 }

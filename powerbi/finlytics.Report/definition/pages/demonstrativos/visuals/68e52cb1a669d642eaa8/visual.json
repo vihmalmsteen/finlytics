@@ -111,5 +111,23 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "6cfcd1c6edd474cd2010",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_conta"
+              }
+            },
+            "Property": "demonstrativo"
+          }
+        },
+        "type": "Categorical"
+      }
+    ]
   }
 }

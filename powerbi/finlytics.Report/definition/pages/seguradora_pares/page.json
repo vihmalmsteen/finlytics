@@ -1,0 +1,45 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "seguradora_pares",
+  "displayName": "Seguradora vs. pares",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "visualInteractions": [
+    {
+      "source": "svp_tabela",
+      "target": "svp_evolucao",
+      "type": "DataFilter"
+    },
+    {
+      "source": "svp_tabela",
+      "target": "svp_ranking",
+      "type": "DataFilter"
+    },
+    {
+      "source": "svp_tabela",
+      "target": "svp_kpi_valor",
+      "type": "DataFilter"
+    },
+    {
+      "source": "svp_tabela",
+      "target": "svp_kpi_mediana_ramo",
+      "type": "DataFilter"
+    },
+    {
+      "source": "svp_tabela",
+      "target": "svp_kpi_mediana_mercado",
+      "type": "DataFilter"
+    },
+    {
+      "source": "svp_tabela",
+      "target": "svp_kpi_posicao",
+      "type": "DataFilter"
+    },
+    {
+      "source": "svp_ranking",
+      "target": "svp_tabela",
+      "type": "NoFilter"
+    }
+  ]
+}

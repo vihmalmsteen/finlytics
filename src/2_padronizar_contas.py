@@ -57,6 +57,7 @@ DDL_DERIVADAS = """
 DROP TABLE IF EXISTS fact_demonstrativos_padrao;
 DROP TABLE IF EXISTS contas_livres_classificadas;
 DROP TABLE IF EXISTS contas_banco_classificadas;
+DROP TABLE IF EXISTS contas_seguradora_classificadas;
 DROP TABLE IF EXISTS plano_contas_documento;
 
 -- Plano de contas de cada documento. Bancos e seguradoras usam os mesmos códigos com outro
@@ -91,29 +92,6 @@ CREATE TABLE contas_livres_classificadas (
     PRIMARY KEY (tipo_doc, cnpj_cia, dt_refer, dt_ini_exerc, dt_fim_exerc, demonstrativo, cd_conta)
 );
 
--- Contas dos documentos de bancos casadas com SEED_REGRAS_BANCO (trilha de auditoria). Uma linha
--- pode aparecer duas vezes: na conta da sua regra e, com fator −1, recortada da conta da
--- linha-mãe (regra_id terminado em _RECORTE).
-CREATE TABLE contas_banco_classificadas (
-    tipo_doc          TEXT NOT NULL,
-    plano_contas      TEXT NOT NULL,
-    cnpj_cia          TEXT NOT NULL,
-    denom_cia         TEXT,
-    cd_cvm            TEXT,
-    dt_refer          TEXT NOT NULL,
-    dt_ini_exerc      TEXT NOT NULL,
-    dt_fim_exerc      TEXT NOT NULL,
-    versao            INTEGER NOT NULL,
-    demonstrativo     TEXT NOT NULL,
-    cd_conta          TEXT NOT NULL,
-    ds_conta          TEXT,
-    vl_ajustado       REAL NOT NULL,
-    regra_id          TEXT NOT NULL,
-    conta_padrao_id   TEXT NOT NULL,
-    fator_multiplicacao REAL NOT NULL,
-    PRIMARY KEY (tipo_doc, cnpj_cia, dt_refer, dt_ini_exerc, dt_fim_exerc, demonstrativo, cd_conta, conta_padrao_id)
-);
-
 CREATE TABLE fact_demonstrativos_padrao (
     tipo_doc          TEXT NOT NULL,              -- 'ITR' | 'DFP'
     plano_contas      TEXT NOT NULL,              -- ver plano_contas_documento
@@ -133,6 +111,34 @@ CREATE TABLE fact_demonstrativos_padrao (
     PRIMARY KEY (tipo_doc, cnpj_cia, dt_refer, dt_ini_exerc, dt_fim_exerc, conta_padrao_id)
 );
 """
+
+
+# Contas dos documentos de bancos casadas com SEED_REGRAS_BANCO (trilha de auditoria). Uma linha
+# pode aparecer duas vezes: na conta da sua regra e, com fator −1, recortada da conta da
+# linha-mãe (regra_id terminado em _RECORTE). contas_seguradora_classificadas, com a mesma
+# estrutura, faz o mesmo para os documentos de seguradoras (SEED_REGRAS_SEGURADORA).
+DDL_CONTAS_PLANO = """
+CREATE TABLE {tabela} (
+    tipo_doc          TEXT NOT NULL,
+    plano_contas      TEXT NOT NULL,
+    cnpj_cia          TEXT NOT NULL,
+    denom_cia         TEXT,
+    cd_cvm            TEXT,
+    dt_refer          TEXT NOT NULL,
+    dt_ini_exerc      TEXT NOT NULL,
+    dt_fim_exerc      TEXT NOT NULL,
+    versao            INTEGER NOT NULL,
+    demonstrativo     TEXT NOT NULL,
+    cd_conta          TEXT NOT NULL,
+    ds_conta          TEXT,
+    vl_ajustado       REAL NOT NULL,
+    regra_id          TEXT NOT NULL,
+    conta_padrao_id   TEXT NOT NULL,
+    fator_multiplicacao REAL NOT NULL,
+    PRIMARY KEY (tipo_doc, cnpj_cia, dt_refer, dt_ini_exerc, dt_fim_exerc, demonstrativo, cd_conta, conta_padrao_id)
+);
+"""
+TABELAS_CONTAS_PLANO = ("contas_banco_classificadas", "contas_seguradora_classificadas")
 
 
 # Os valores mantêm o sinal da CVM (fator_natureza = 1): custos e despesas vêm negativos,
@@ -209,6 +215,18 @@ SEED_CONTAS_PADRAO: list[tuple[str, str, str, str, int, float]] = [
     ("DRE_BANCO_DESP_PESSOAL",     "DRE", "Resultado",          "Despesas de Pessoal",                 16, 1.0),
     ("DRE_BANCO_DESP_ADMINISTRATIVAS", "DRE", "Resultado",      "Despesas Administrativas",            17, 1.0),
     ("DRE_BANCO_DESP_TRIBUTARIAS", "DRE", "Resultado",          "Despesas Tributárias",                18, 1.0),
+    # Seguradoras (plano SEGURADORA, ver SEED_REGRAS_SEGURADORA). Ativo, passivo, PL, equivalência,
+    # resultado financeiro, LAIR, IR, lucro e os totais da DFC usam as contas comuns. Prêmios
+    # ganhos, sinistros e comercialização só existem até 2022: com a IFRS 17 (2023), a DRE traz
+    # só a receita e a despesa de seguro.
+    ("DRE_SEG_RECEITAS",           "DRE", "Resultado",          "Receitas de Seguros e Resseguros",    21, 1.0),
+    ("DRE_SEG_PREMIOS_GANHOS",     "DRE", "Resultado",          "Prêmios Ganhos",                      22, 1.0),
+    ("DRE_SEG_DESPESAS",           "DRE", "Resultado",          "Despesas de Seguros e Resseguros",    23, 1.0),
+    ("DRE_SEG_SINISTROS",          "DRE", "Resultado",          "Sinistros Retidos",                   24, 1.0),
+    ("DRE_SEG_COMERCIALIZACAO",    "DRE", "Resultado",          "Despesas de Comercialização",         25, 1.0),
+    ("DRE_SEG_RESULTADO_BRUTO",    "DRE", "Resultado",          "Resultado das Operações de Seguro",   26, 1.0),
+    ("DRE_SEG_DESP_ADMINISTRATIVAS", "DRE", "Resultado",        "Despesas Administrativas (Seguros)",  27, 1.0),
+    ("DRE_SEG_RECEITA_COMISSOES",  "DRE", "Resultado",          "Receitas de Comissões",               28, 1.0),
 ]
 
 
@@ -308,10 +326,14 @@ SEED_REGRAS_DESCRICAO: list[tuple[str, str, str, str, str, str, float] | tuple[s
 ]
 
 # Planos de contas em que cada regra por descrição vale (padrão: só o geral). Dividendos pagos
-# também valem nos bancos: a linha fica no fluxo de financiamento nos dois planos.
+# também valem nos bancos e nas seguradoras: a linha fica no fluxo de financiamento nos três planos.
+# O CapEx vale também nas seguradoras, cuja DFC tem as mesmas linhas de compra de imobilizado e
+# intangível (a dos bancos não está no catálogo).
 PLANOS_REGRA_DESCRICAO: dict[str, set[str]] = {
-    "DIVIDENDOS_DFC_MD": {"GERAL", "BANCO"},
-    "DIVIDENDOS_DFC_MI": {"GERAL", "BANCO"},
+    "DIVIDENDOS_DFC_MD": {"GERAL", "BANCO", "SEGURADORA"},
+    "DIVIDENDOS_DFC_MI": {"GERAL", "BANCO", "SEGURADORA"},
+    "CAPEX_DFC_MD": {"GERAL", "SEGURADORA"},
+    "CAPEX_DFC_MI": {"GERAL", "SEGURADORA"},
 }
 
 
@@ -369,6 +391,58 @@ SEED_REGRAS_BANCO: list[tuple[str, str, str, str | None, str, int, int, str | No
                                           "DRE_LUCRO_LIQUIDO", 2, 2, None, False),
 ]
 
+# Plano das seguradoras (SEGURADORA): BB Seguridade, IRB e Aliança da Bahia. Os códigos se repetem,
+# mas a CVM tem dois leiautes (até 2022: "Receitas das Operações", com prêmios ganhos e sinistros no
+# nível 4; desde a IFRS 17: "Receitas das Atividades Seguradoras/Resseguradoras", só os totais), e o
+# lucro fica em 3.13, não em 3.11. Por isso, como nos bancos, o mapeamento é pela descrição, restrito
+# aos níveis (mesmo formato de SEED_REGRAS_BANCO; nenhuma regra recorta).
+SEED_REGRAS_SEGURADORA: list[tuple[str, str, str, str | None, str, int, int, str | None, bool]] = [
+    ("SEG_ATIVO_TOTAL",            "BPA", r"^ativo total$", None, "BP_ATIVO_TOTAL", 1, 1, None, False),
+    ("SEG_PASSIVO_TOTAL",          "BPP", r"^passivo total$", None, "BP_PASSIVO_TOTAL", 1, 1, None, False),
+    ("SEG_PL",                     "BPP", r"^patrimonio liquido(?: consolidado)?$", None, "BP_PATRIMONIO_LIQUIDO", 2, 2, None, False),
+    ("SEG_RECEITAS",               "DRE", r"^receitas das (?:operacoes|atividades seguradoras)", None, "DRE_SEG_RECEITAS", 2, 2, None, False),
+    ("SEG_PREMIOS_GANHOS",         "DRE", r"^premios de (?:seguros|resseguros) ganhos$", None, "DRE_SEG_PREMIOS_GANHOS", 4, 4, None, False),
+    ("SEG_DESPESAS",               "DRE", r"^sinistros e despesas das operacoes$|^despesas da atividade seguradora", None,
+                                          "DRE_SEG_DESPESAS", 2, 2, None, False),
+    ("SEG_SINISTROS",              "DRE", r"^sinistros retidos", None, "DRE_SEG_SINISTROS", 4, 4, None, False),
+    ("SEG_COMERCIALIZACAO",        "DRE", r"^despesas de comercializacao", None, "DRE_SEG_COMERCIALIZACAO", 4, 4, None, False),
+    ("SEG_RESULTADO_BRUTO",        "DRE", r"^resultado bruto$", None, "DRE_SEG_RESULTADO_BRUTO", 2, 2, None, False),
+    ("SEG_DESP_ADMINISTRATIVAS",   "DRE", r"^despesas administrativas$", None, "DRE_SEG_DESP_ADMINISTRATIVAS", 2, 2, None, False),
+    ("SEG_COMISSOES",              "DRE", r"^receitas? de comissoes", None, "DRE_SEG_RECEITA_COMISSOES", 3, 3, None, False),
+    ("SEG_EQUIVALENCIA",           "DRE", r"^resultado de equivalencia patrimonial$", None, "DRE_EQUIVALENCIA_PATRIM", 2, 2, None, False),
+    ("SEG_RESULTADO_FIN",          "DRE", r"^resultado financeiro$", None, "DRE_RESULTADO_FIN", 2, 2, None, False),
+    ("SEG_RECEITAS_FIN",           "DRE", r"^receitas financeiras$", None, "DRE_RECEITAS_FIN", 3, 3, None, False),
+    ("SEG_DESPESAS_FIN",           "DRE", r"^despesas financeiras$", None, "DRE_DESPESAS_FIN", 3, 3, None, False),
+    ("SEG_LAIR",                   "DRE", r"^resultado antes dos tributos sobre o lucro$", None, "DRE_LAIR", 2, 2, None, False),
+    ("SEG_IR_CSLL",                "DRE", r"^imposto de renda e contribuicao social sobre o lucro$", None, "DRE_IR_CSLL", 2, 2, None, False),
+    ("SEG_LUCRO_LIQUIDO",          "DRE", r"^lucro ?(?:ou|/) ?prejuizo (?:liquido )?(?:consolidado )?do periodo$", None,
+                                          "DRE_LUCRO_LIQUIDO", 2, 2, None, False),
+    ("SEG_LUCRO_CONTROLADORA",     "DRE", r"atribuido a(?:os)? socios da (?:empresa )?controladora", None,
+                                          "DRE_LUCRO_LIQ_CONTROLADORA", 3, 3, "DRE_LUCRO_LIQUIDO", False),
+    ("SEG_LUCRO_NAO_CONTROLADORES", "DRE", r"atribuido a(?:os)? socios nao controladores", None,
+                                          "DRE_LUCRO_LIQ_NAO_CONTROLADORES", 3, 3, "DRE_LUCRO_LIQUIDO", False),
+    *[(f"SEG_{conta}_{dfc}", dfc, regex, None, f"DFC_{conta}", 2, 2, None, False)
+      for dfc in ("DFC_MI", "DFC_MD")
+      for conta, regex in (("FCO", r"^caixa liquido (?:das )?atividades (?:operacionais|seguradora)"),
+                           ("FCI", r"^caixa liquido (?:das )?atividades de investimento"),
+                           ("FCF", r"^caixa liquido (?:das )?atividades de financiamento"),
+                           ("VARIACAO_CAIXA", r"^aumento \(reducao\) de caixa"))],
+]
+
+# Contas das seguradoras cuja presença é medida nos documentos do plano SEGURADORA.
+COBERTURAS_SEGURADORA: list[tuple[str, str]] = [
+    ("Patrimônio Líquido", "BP_PATRIMONIO_LIQUIDO"),
+    ("Lucro Líquido", "DRE_LUCRO_LIQUIDO"),
+    ("Receitas de Seguros e Resseguros", "DRE_SEG_RECEITAS"),
+    ("Prêmios Ganhos (até 2022)", "DRE_SEG_PREMIOS_GANHOS"),
+    ("Sinistros Retidos (até 2022)", "DRE_SEG_SINISTROS"),
+    ("Despesas Administrativas", "DRE_SEG_DESP_ADMINISTRATIVAS"),
+    ("Receitas de Comissões", "DRE_SEG_RECEITA_COMISSOES"),
+    ("Equivalência Patrimonial", "DRE_EQUIVALENCIA_PATRIM"),
+    ("Fluxo de Caixa Financiamento", "DFC_FCF"),
+    ("Dividendos e JCP pagos (DFC)", "DFC_DIVIDENDOS_PAGOS"),
+]
+
 # Contas dos bancos cuja presença é medida nos documentos do plano BANCO (o resto sai em todos).
 COBERTURAS_BANCO: list[tuple[str, str]] = [
     ("Patrimônio Líquido", "BP_PATRIMONIO_LIQUIDO"),
@@ -404,6 +478,10 @@ CHECAGENS: list[tuple[str, str, list[str], str]] = [
     ("Bancos: Ativo = Passivo Total",  "BP_ATIVO_TOTAL",    ["BP_PASSIVO_TOTAL"], "BANCO"),
     ("Bancos: Lucro = Contr. + Não Contr.", "DRE_LUCRO_LIQUIDO", ["DRE_LUCRO_LIQ_CONTROLADORA",
                                                              "DRE_LUCRO_LIQ_NAO_CONTROLADORES"], "BANCO"),
+    ("Seguradoras: Ativo = Passivo Total", "BP_ATIVO_TOTAL", ["BP_PASSIVO_TOTAL"], "SEGURADORA"),
+    ("Seguradoras: Res. Bruto = Rec. + Desp.", "DRE_SEG_RESULTADO_BRUTO", ["DRE_SEG_RECEITAS", "DRE_SEG_DESPESAS"], "SEGURADORA"),
+    ("Seguradoras: Lucro = Contr. + Não Contr.", "DRE_LUCRO_LIQUIDO", ["DRE_LUCRO_LIQ_CONTROLADORA",
+                                                             "DRE_LUCRO_LIQ_NAO_CONTROLADORES"], "SEGURADORA"),
 ]
 
 # Muitas empresas sem minoritários deixam 3.11.01 (atribuído aos controladores) vazia ou zerada e
@@ -585,6 +663,7 @@ def classificar_contas_livres(conn: sqlite3.Connection, tabela_origem: str) -> N
         return
 
     filtro: LiteralString = " OR ".join("(d.demonstrativo = ? AND d.cd_conta LIKE ? || '.%')" for _ in regras)
+    planos: list[str] = sorted({"GERAL"}.union(*PLANOS_REGRA_DESCRICAO.values()))
     linhas: list[Any] = conn.execute(
         f"""
         WITH {sql_ultima_versao(tabela_origem)}
@@ -599,10 +678,10 @@ def classificar_contas_livres(conn: sqlite3.Connection, tabela_origem: str) -> N
          AND p.dt_refer = d.dt_refer
         WHERE d.versao = d.max_versao
           AND d.st_conta_fixa = 'N'
-          AND p.plano_contas IN ('GERAL', 'BANCO')
+          AND p.plano_contas IN ({', '.join('?' for _ in planos)})
           AND ({filtro})
         """,
-        [valor for regra in regras for valor in (regra[1], regra[2])],
+        [*planos, *(valor for regra in regras for valor in (regra[1], regra[2]))],
     ).fetchall()
 
     compiladas: list[tuple[Any, re.Pattern[Any], re.Pattern[Any] | None]] = [
@@ -657,8 +736,10 @@ def nivel(cd_conta: str) -> int:
     return cd_conta.count(".") + 1
 
 
-def classificar_contas_banco(conn: sqlite3.Connection, tabela_origem: str) -> None:
-    """Aplica SEED_REGRAS_BANCO às contas dos documentos de bancos e grava contas_banco_classificadas.
+def classificar_contas_plano(conn: sqlite3.Connection, tabela_origem: str, plano: str,
+                             regras_seed: list[tuple], destino: str, demonstrativos: tuple[str, ...]) -> None:
+    """Aplica as regras por descrição de um plano (SEED_REGRAS_BANCO, SEED_REGRAS_SEGURADORA) às
+    contas dos documentos desse plano e grava a tabela de destino (contas_*_classificadas).
 
     Por período (documento, datas e demonstrativo): 1) cada linha fica com a primeira regra que
     casa; 2) descendente da mesma regra sai (já está somada na mãe); 3) regra com pai só vale se a
@@ -678,14 +759,15 @@ def classificar_contas_banco(conn: sqlite3.Connection, tabela_origem: str) -> No
          AND p.cnpj_cia = d.cnpj_cia
          AND p.dt_refer = d.dt_refer
         WHERE d.versao = d.max_versao
-          AND p.plano_contas = 'BANCO'
-          AND d.demonstrativo IN ('BPA', 'BPP', 'DRE')
-        """
+          AND p.plano_contas = ?
+          AND d.demonstrativo IN ({', '.join('?' for _ in demonstrativos)})
+        """,
+        (plano, *demonstrativos),
     ).fetchall()
 
     regras = [
         (regra, re.compile(regra[2]), re.compile(regra[3]) if regra[3] else None)
-        for regra in SEED_REGRAS_BANCO
+        for regra in regras_seed
     ]
     por_periodo: dict[tuple, dict[str, tuple]] = {}
     for linha in linhas:
@@ -729,8 +811,8 @@ def classificar_contas_banco(conn: sqlite3.Connection, tabela_origem: str) -> No
                     saida.append((*linha, regra_mae[0] + "_RECORTE", regra_mae[4], -1.0))
 
     conn.executemany(
-        """
-        INSERT INTO contas_banco_classificadas (
+        f"""
+        INSERT INTO {destino} (
             tipo_doc, plano_contas, cnpj_cia, denom_cia, cd_cvm, dt_refer, dt_ini_exerc,
             dt_fim_exerc, versao, demonstrativo, cd_conta, ds_conta, vl_ajustado,
             regra_id, conta_padrao_id, fator_multiplicacao
@@ -785,7 +867,8 @@ def gerar_sql_padronizacao(tabela_origem: str) -> str:
 
         UNION ALL
 
-        -- Bancos (ordem 1): contas e recortes já classificados em Python (SEED_REGRAS_BANCO).
+        -- Bancos e seguradoras (ordem 1): contas e recortes já classificados em Python
+        -- (SEED_REGRAS_BANCO, SEED_REGRAS_SEGURADORA).
         SELECT
             {colunas_l},
             l.conta_padrao_id,
@@ -794,6 +877,17 @@ def gerar_sql_padronizacao(tabela_origem: str) -> str:
             100 AS prioridade,
             0 AS id_regra
         FROM contas_banco_classificadas l
+
+        UNION ALL
+
+        SELECT
+            {colunas_l},
+            l.conta_padrao_id,
+            l.fator_multiplicacao,
+            1 AS ordem_regra,
+            100 AS prioridade,
+            0 AS id_regra
+        FROM contas_seguradora_classificadas l
     ),
     -- Uma conta de origem pode alimentar várias contas padronizadas (ex.: 2.01.04.03 entra
     -- com +1 em Arrendamentos e −1 em Empréstimos e Debêntures). Para cada par conta de
@@ -936,6 +1030,8 @@ def main() -> None:
     with sqlite3.connect(DB_PATH, autocommit=False) as conn:
         conn.executescript(DDL_SQL)
         conn.executescript(DDL_DERIVADAS)
+        for tabela in TABELAS_CONTAS_PLANO:
+            conn.executescript(DDL_CONTAS_PLANO.format(tabela=tabela))
 
         # Catálogo: upsert (alterações nas seeds valem na próxima execução; contas cadastradas
         # direto no banco são preservadas, porque exceções por empresa podem apontar para elas).
@@ -983,7 +1079,10 @@ def main() -> None:
 
         conn.execute(gerar_sql_plano_contas(TABELA_ORIGEM))
         classificar_contas_livres(conn, TABELA_ORIGEM)
-        classificar_contas_banco(conn, TABELA_ORIGEM)
+        classificar_contas_plano(conn, TABELA_ORIGEM, "BANCO", SEED_REGRAS_BANCO,
+                                 "contas_banco_classificadas", ("BPA", "BPP", "DRE"))
+        classificar_contas_plano(conn, TABELA_ORIGEM, "SEGURADORA", SEED_REGRAS_SEGURADORA,
+                                 "contas_seguradora_classificadas", ("BPA", "BPP", "DRE", "DFC_MI", "DFC_MD"))
         conn.execute(gerar_sql_padronizacao(TABELA_ORIGEM))
         lucro_controladora_preenchido = conn.execute(SQL_LUCRO_CONTROLADORA_FALTANTE).rowcount
 
@@ -1015,20 +1114,24 @@ def main() -> None:
             for nome, total, parcelas, plano in CHECAGENS
         ]
         nao_mapeadas: list[Any] = conn.execute(gerar_sql_nao_mapeadas(TABELA_ORIGEM)).fetchall()
-        docs_banco: int = conn.execute(
-            "SELECT COUNT(*) FROM plano_contas_documento WHERE plano_contas = 'BANCO'"
-        ).fetchone()[0]
-        coberturas_banco: list[tuple[str, int]] = [
-            (nome, conn.execute(
-                """
-                SELECT COUNT(DISTINCT tipo_doc || cnpj_cia || dt_refer)
-                FROM fact_demonstrativos_padrao
-                WHERE plano_contas = 'BANCO' AND conta_padrao_id = ? AND vl_padrao <> 0
-                """,
-                (conta,),
-            ).fetchone()[0])
-            for nome, conta in COBERTURAS_BANCO
-        ]
+        def cobertura_plano(plano: str, contas: list[tuple[str, str]]) -> tuple[int, list[tuple[str, int]]]:
+            docs: int = conn.execute(
+                "SELECT COUNT(*) FROM plano_contas_documento WHERE plano_contas = ?", (plano,)
+            ).fetchone()[0]
+            return docs, [
+                (nome, conn.execute(
+                    """
+                    SELECT COUNT(DISTINCT tipo_doc || cnpj_cia || dt_refer)
+                    FROM fact_demonstrativos_padrao
+                    WHERE plano_contas = ? AND conta_padrao_id = ? AND vl_padrao <> 0
+                    """,
+                    (plano, conta),
+                ).fetchone()[0])
+                for nome, conta in contas
+            ]
+
+        docs_banco, coberturas_banco = cobertura_plano("BANCO", COBERTURAS_BANCO)
+        docs_seguradora, coberturas_seguradora = cobertura_plano("SEGURADORA", COBERTURAS_SEGURADORA)
         recortes: list[Any] = conn.execute(
             """
             SELECT regra_id, COUNT(*), COUNT(DISTINCT cnpj_cia)
@@ -1061,6 +1164,11 @@ def main() -> None:
         print("  Recortes (conta de outra regra lançada dentro da linha; sai dela):")
         for regra_id, qtd_linhas, qtd_cias in recortes:
             print(f"    {regra_id:<38} | {qtd_linhas:>5} linhas | {qtd_cias:>3} empresas")
+    print(f"\nSeguradoras: contas encontradas nos {docs_seguradora} documentos do plano SEGURADORA "
+          f"(por descrição, SEED_REGRAS_SEGURADORA):")
+    for nome, encontrados in coberturas_seguradora:
+        taxa = encontrados / docs_seguradora if docs_seguradora else 0.0
+        print(f"  {nome:<34} | {taxa:7.2%} dos documentos")
     print("\nChecagens de consistência (tolerância: R$ 5 mil ou 0,5% do total):")
     for nome, qtd, falhas in checagens:
         taxa = (qtd - falhas) / qtd if qtd else 0.0

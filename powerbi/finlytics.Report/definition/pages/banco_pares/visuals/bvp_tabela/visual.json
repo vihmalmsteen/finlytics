@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "bvp_tabela",
   "position": {
-    "x": 24,
-    "y": 248,
+    "x": 23.920317518682342,
+    "y": 248.50552088853323,
     "z": 6000,
-    "height": 480,
-    "width": 702,
-    "tabOrder": 6000
+    "height": 479.73525690246254,
+    "width": 794.68610423178006,
+    "tabOrder": 5000
   },
   "visual": {
     "visualType": "tableEx",
@@ -201,5 +201,79 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "1f708f61e639e4088960",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_metrica_banco"
+              }
+            },
+            "Property": "nome"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "57d6686b47caa0aa4db6",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Métrica Banco"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "90b249df0b1cda44c030",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Mediana do Segmento (bancos)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "76f873712ac6a3039f46",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Mediana do Sistema (bancos)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "dfe68b33c8413885d3c2",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Posição no Segmento (bancos)"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

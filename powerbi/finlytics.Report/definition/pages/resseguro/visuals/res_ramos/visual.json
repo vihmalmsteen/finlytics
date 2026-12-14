@@ -1,0 +1,181 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "res_ramos",
+  "position": {
+    "x": 653,
+    "y": 248,
+    "z": 9000,
+    "height": 400,
+    "width": 613,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_resseguro_ramo"
+                    }
+                  },
+                  "Property": "ramo"
+                }
+              },
+              "queryRef": "fato_resseguro_ramo.ramo",
+              "nativeQueryRef": "ramo",
+              "active": true
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_resseguro_ramo"
+                    }
+                  },
+                  "Property": "Cessões por Ramo (R$ bi)"
+                }
+              },
+              "queryRef": "fato_resseguro_ramo.Cessões por Ramo (R$ bi)",
+              "nativeQueryRef": "Cessões por Ramo (R$ bi)",
+              "displayName": "Cessões (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_resseguro_ramo"
+                    }
+                  },
+                  "Property": "Recuperações / Cessões Agregada"
+                }
+              },
+              "queryRef": "fato_resseguro_ramo.Recuperações / Cessões Agregada",
+              "nativeQueryRef": "Recuperações / Cessões Agregada",
+              "displayName": "Recuperações / cessões"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_resseguro_ramo"
+                    }
+                  },
+                  "Property": "Comissões / Cessões Agregada"
+                }
+              },
+              "queryRef": "fato_resseguro_ramo.Comissões / Cessões Agregada",
+              "nativeQueryRef": "Comissões / Cessões Agregada",
+              "displayName": "Comissões / cessões"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_resseguro_ramo"
+                    }
+                  },
+                  "Property": "Participação do Ramo no Resseguro"
+                }
+              },
+              "queryRef": "fato_resseguro_ramo.Participação do Ramo no Resseguro",
+              "nativeQueryRef": "Participação do Ramo no Resseguro",
+              "displayName": "Participação nas cessões"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fato_resseguro_ramo"
+                  }
+                },
+                "Property": "Participação do Ramo no Resseguro"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Cessões por ramo'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Prêmios de resseguro recebidos (TTM) por ramo; recuperações e comissões na dica'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

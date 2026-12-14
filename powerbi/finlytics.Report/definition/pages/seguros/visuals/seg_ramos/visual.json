@@ -1,0 +1,181 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "seg_ramos",
+  "position": {
+    "x": 653,
+    "y": 248,
+    "z": 3000,
+    "height": 400,
+    "width": 613,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros_ramo"
+                    }
+                  },
+                  "Property": "ramo"
+                }
+              },
+              "queryRef": "fato_seguros_ramo.ramo",
+              "nativeQueryRef": "ramo",
+              "active": true
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros_ramo"
+                    }
+                  },
+                  "Property": "Prêmios por Ramo (R$ bi)"
+                }
+              },
+              "queryRef": "fato_seguros_ramo.Prêmios por Ramo (R$ bi)",
+              "nativeQueryRef": "Prêmios por Ramo (R$ bi)",
+              "displayName": "Prêmios (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros_ramo"
+                    }
+                  },
+                  "Property": "Sinistralidade Agregada"
+                }
+              },
+              "queryRef": "fato_seguros_ramo.Sinistralidade Agregada",
+              "nativeQueryRef": "Sinistralidade Agregada",
+              "displayName": "Sinistralidade"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros_ramo"
+                    }
+                  },
+                  "Property": "Comissionamento Agregado"
+                }
+              },
+              "queryRef": "fato_seguros_ramo.Comissionamento Agregado",
+              "nativeQueryRef": "Comissionamento Agregado",
+              "displayName": "Comissionamento"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros_ramo"
+                    }
+                  },
+                  "Property": "Participação do Ramo"
+                }
+              },
+              "queryRef": "fato_seguros_ramo.Participação do Ramo",
+              "nativeQueryRef": "Participação do Ramo",
+              "displayName": "Participação nos prêmios"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fato_seguros_ramo"
+                  }
+                },
+                "Property": "Participação do Ramo"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Peso dos ramos'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Prêmios emitidos (TTM) por ramo; Pessoas junta vida em grupo e individual; clique num ramo'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

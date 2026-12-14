@@ -13,7 +13,8 @@ Base de cálculo:
 Unidades: 'x' (vezes), '%' (guardado como fração: 0,25 = 25%) e 'dias'.
 
 Plano de contas: os índices de empresas não financeiras só saem para documentos do plano geral;
-os do grupo Bancos, só para o plano dos bancos; ROE e ROA, para os dois (PLANOS_INDICADOR).
+os do grupo Bancos, só para o plano dos bancos; os do grupo Seguros, só para o das seguradoras;
+ROE, ROA, payout, P/L, P/VP e dividend yield, para os três (PLANOS_INDICADOR).
 
 Uso:
     python 4_indicadores.py
@@ -246,14 +247,38 @@ INDICADORES: list[tuple[str, str, str, str, str, Callable[[Any], Series]] | tupl
     ("BANCO_CREDITO_DEPOSITOS", "Bancos", "Carteira de Crédito / Depósitos", "%",
      "Carteira de Crédito bruta / Depósitos",
      lambda b: razao(b.s("BP_BANCO_CARTEIRA_CREDITO"), b.s("BP_BANCO_DEPOSITOS"))),
+
+    # Seguradoras (plano SEGURADORA). Sinistralidade e comissionamento só até 2022: com a IFRS 17,
+    # a DRE da CVM traz só a receita e a despesa de seguro. BB Seguridade e Aliança da Bahia são
+    # holdings (lucro de equivalência e comissões), com só os dois últimos índices.
+    ("SEG_SINISTRALIDADE", "Seguros", "Sinistralidade", "%",
+     "|Sinistros Retidos| TTM / Prêmios Ganhos TTM (até 2022)",
+     lambda b: razao(-b.t("DRE_SEG_SINISTROS"), b.t("DRE_SEG_PREMIOS_GANHOS"))),
+    ("SEG_COMISSIONAMENTO", "Seguros", "Comissionamento", "%",
+     "|Despesas de Comercialização| TTM / Prêmios Ganhos TTM (até 2022)",
+     lambda b: razao(-b.t("DRE_SEG_COMERCIALIZACAO"), b.t("DRE_SEG_PREMIOS_GANHOS"))),
+    ("SEG_DESP_ADMINISTRATIVAS", "Seguros", "Despesas Administrativas / Receitas", "%",
+     "|Despesas Administrativas| TTM / Receitas de Seguros e Resseguros TTM",
+     lambda b: razao(-b.t("DRE_SEG_DESP_ADMINISTRATIVAS"), b.t("DRE_SEG_RECEITAS"))),
+    ("SEG_COMBINADO", "Seguros", "Índice Combinado", "%",
+     "|Despesas de Seguros e Resseguros + Despesas Administrativas| TTM / Receitas de Seguros e Resseguros TTM "
+     "(abaixo de 100%: a operação de seguro dá lucro antes do resultado financeiro)",
+     lambda b: razao(-(b.t("DRE_SEG_DESPESAS") + b.t("DRE_SEG_DESP_ADMINISTRATIVAS").fillna(0)), b.t("DRE_SEG_RECEITAS"))),
+    ("SEG_RESULTADO_FIN_LAIR", "Seguros", "Resultado Financeiro / LAIR", "%",
+     "Resultado Financeiro TTM / Resultado antes dos Tributos TTM",
+     lambda b: razao(b.t("DRE_RESULTADO_FIN"), b.t("DRE_LAIR"))),
+    ("SEG_EQUIVALENCIA_LAIR", "Seguros", "Equivalência Patrimonial / LAIR", "%",
+     "Resultado de Equivalência Patrimonial TTM / Resultado antes dos Tributos TTM (peso das participadas, nas holdings)",
+     lambda b: razao(b.t("DRE_EQUIVALENCIA_PATRIM"), b.t("DRE_LAIR"))),
 ]
 
 # Planos de contas em que cada índice vale (padrão: só o geral).
 PLANOS_INDICADOR: dict[str, set[str]] = {
-    "RENT_ROE": {"GERAL", "BANCO"}, "RENT_ROA": {"GERAL", "BANCO"}, "RENT_PAYOUT": {"GERAL", "BANCO"},
-    "MULT_PL": {"GERAL", "BANCO"}, "MULT_PVP": {"GERAL", "BANCO"}, "MULT_DY": {"GERAL", "BANCO"},
+    **{i: {"GERAL", "BANCO", "SEGURADORA"} for i in ("RENT_ROE", "RENT_ROA", "RENT_PAYOUT", "MULT_PL", "MULT_PVP", "MULT_DY")},
     **{i: {"BANCO"} for i in ("BANCO_MARGEM_FINANCEIRA", "BANCO_CUSTO_CREDITO", "BANCO_EFICIENCIA",
                               "BANCO_COBERTURA_SERVICOS", "BANCO_ALAVANCAGEM", "BANCO_CREDITO_DEPOSITOS")},
+    **{i: {"SEGURADORA"} for i in ("SEG_SINISTRALIDADE", "SEG_COMISSIONAMENTO", "SEG_DESP_ADMINISTRATIVAS",
+                                   "SEG_COMBINADO", "SEG_RESULTADO_FIN_LAIR", "SEG_EQUIVALENCIA_LAIR")},
 }
 
 # Polaridade: 1 = maior é melhor, -1 = menor é melhor, 0 = neutro. Usada no relatório para
@@ -269,6 +294,8 @@ POLARIDADE: dict[str, int] = {
     "MULT_PL": 0, "MULT_PVP": 0, "MULT_DY": 0, "MULT_EV_EBITDA": 0,
     "BANCO_MARGEM_FINANCEIRA": 1, "BANCO_CUSTO_CREDITO": -1, "BANCO_EFICIENCIA": -1, "BANCO_COBERTURA_SERVICOS": 1,
     "BANCO_ALAVANCAGEM": -1, "BANCO_CREDITO_DEPOSITOS": 0,
+    "SEG_SINISTRALIDADE": -1, "SEG_COMISSIONAMENTO": -1, "SEG_DESP_ADMINISTRATIVAS": -1, "SEG_COMBINADO": -1,
+    "SEG_RESULTADO_FIN_LAIR": 0, "SEG_EQUIVALENCIA_LAIR": 0,
 }
 
 # Componentes de cada índice, espelhando as fórmulas acima: (papel, conta, base, sinal).
@@ -324,6 +351,13 @@ COMPONENTES: dict[str, list[tuple[str, str, str, int]]] = {
                                  (DEN, "DRE_BANCO_DESP_ADMINISTRATIVAS", T, 1)],
     "BANCO_ALAVANCAGEM": [(NUM, "BP_ATIVO_TOTAL", S, 1), (DEN, PL, S, 1)],
     "BANCO_CREDITO_DEPOSITOS": [(NUM, "BP_BANCO_CARTEIRA_CREDITO", S, 1), (DEN, "BP_BANCO_DEPOSITOS", S, 1)],
+    "SEG_SINISTRALIDADE": [(NUM, "DRE_SEG_SINISTROS", T, 1), (DEN, "DRE_SEG_PREMIOS_GANHOS", T, 1)],
+    "SEG_COMISSIONAMENTO": [(NUM, "DRE_SEG_COMERCIALIZACAO", T, 1), (DEN, "DRE_SEG_PREMIOS_GANHOS", T, 1)],
+    "SEG_DESP_ADMINISTRATIVAS": [(NUM, "DRE_SEG_DESP_ADMINISTRATIVAS", T, 1), (DEN, "DRE_SEG_RECEITAS", T, 1)],
+    "SEG_COMBINADO": [(NUM, "DRE_SEG_DESPESAS", T, 1), (NUM, "DRE_SEG_DESP_ADMINISTRATIVAS", T, 1),
+                      (DEN, "DRE_SEG_RECEITAS", T, 1)],
+    "SEG_RESULTADO_FIN_LAIR": [(NUM, "DRE_RESULTADO_FIN", T, 1), (DEN, "DRE_LAIR", T, 1)],
+    "SEG_EQUIVALENCIA_LAIR": [(NUM, "DRE_EQUIVALENCIA_PATRIM", T, 1), (DEN, "DRE_LAIR", T, 1)],
 }
 
 DDL = """

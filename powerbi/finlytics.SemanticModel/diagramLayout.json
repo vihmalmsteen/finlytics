@@ -4,14 +4,14 @@
     {
       "ordinal": 0,
       "scrollPosition": {
-        "x": 0,
+        "x": 2372.1894846174137,
         "y": 0
       },
       "nodes": [
         {
           "location": {
-            "x": 961.55258181492309,
-            "y": 35.825091177992192
+            "x": 3675.2466344250206,
+            "y": 78.73763676698826
           },
           "nodeIndex": "dim_calendario",
           "nodeLineageTag": "d5056cd4-d8a0-55ed-9d77-c3d6f24fd82a",
@@ -23,8 +23,8 @@
         },
         {
           "location": {
-            "x": 1252.97088462781,
-            "y": 513.45089894011153
+            "x": 3966.6649372379075,
+            "y": 556.3634445291076
           },
           "nodeIndex": "dim_conta",
           "nodeLineageTag": "3d6adccf-0bbf-5b65-88e5-d08471ec0d3e",
@@ -36,8 +36,8 @@
         },
         {
           "location": {
-            "x": 483.64775144228508,
-            "y": 510.22375587385159
+            "x": 3197.3418040523825,
+            "y": 553.13630146284765
           },
           "nodeIndex": "dim_empresa",
           "nodeLineageTag": "fa066a9c-8ed6-50d7-aefd-4e9c4a356e60",
@@ -49,8 +49,8 @@
         },
         {
           "location": {
-            "x": 0,
-            "y": 69.158186745462814
+            "x": 2713.6940526100975,
+            "y": 112.07073233445888
           },
           "nodeIndex": "dim_indicador",
           "nodeLineageTag": "c9be2477-99af-5aa1-b5a4-03ffba516373",
@@ -62,8 +62,8 @@
         },
         {
           "location": {
-            "x": 819.01022733955767,
-            "y": 521.25659067474339
+            "x": 3532.7042799496553,
+            "y": 564.16913626373946
           },
           "nodeIndex": "fato_contas",
           "nodeLineageTag": "ee6062de-fb66-5b92-9132-ffb9171b806a",
@@ -75,8 +75,8 @@
         },
         {
           "location": {
-            "x": 523.85958513825119,
-            "y": 64.777503284917486
+            "x": 3237.5536377483486,
+            "y": 107.69004887391355
           },
           "nodeIndex": "fato_indicadores",
           "nodeLineageTag": "4955222b-49e4-5c60-bf7a-f173dc31162a",
@@ -88,8 +88,8 @@
         },
         {
           "location": {
-            "x": 41.481684521885612,
-            "y": 554.974658073106
+            "x": 2755.1757371319832,
+            "y": 597.887203662102
           },
           "nodeIndex": "dim_indicador_componente",
           "nodeLineageTag": "cdf6b356-cd3a-5d8a-b633-db07dd1a7f27",
@@ -101,8 +101,8 @@
         },
         {
           "location": {
-            "x": 961.257157929113,
-            "y": 904.72402829792429
+            "x": 3674.9512105392105,
+            "y": 947.63657388692036
           },
           "nodeIndex": "dim_subsetor",
           "nodeLineageTag": "a115ce25-30ee-4ef4-bf0e-26d62ceb1073",
@@ -111,6 +111,162 @@
             "width": 234
           },
           "zIndex": 8
+        },
+        {
+          "location": {
+            "x": 1677.2965911142037,
+            "y": 378.54298914114008
+          },
+          "nodeIndex": "fato_bancos",
+          "nodeLineageTag": "622d5b2a-fbf1-466f-8cfa-ebce38b7d367",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 823.81976425915161,
+            "y": 442.38656158657432
+          },
+          "nodeIndex": "fato_seguros",
+          "nodeLineageTag": "221dd595-e3cb-4f1b-a3a0-d3b39e3b8c6e",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1961.4936306446882,
+            "y": 230.64543861890706
+          },
+          "nodeIndex": "dim_banco",
+          "nodeLineageTag": "aa036f91-fbb7-470c-ac91-a3131cf55bf1",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2245.6940526100971,
+            "y": 201.77420431172243
+          },
+          "nodeIndex": "dim_banco_ranking",
+          "nodeLineageTag": "11ad6c59-07c0-4682-b246-5a3b35e215b8",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 2479.6940526100975,
+            "y": 503.8177526944678
+          },
+          "nodeIndex": "dim_empresa_ranking",
+          "nodeLineageTag": "334c4e8f-faa7-4a66-b81d-08d850bb95f2",
+          "size": {
+            "height": 104,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1393.1171754443176,
+            "y": 537.86130107721317
+          },
+          "nodeIndex": "dim_metrica_banco",
+          "nodeLineageTag": "205ca6f1-34d4-476b-a437-f1ee41edb15a",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 1109.1171754443176,
+            "y": 425.8362281548288
+          },
+          "nodeIndex": "dim_metrica_seguro",
+          "nodeLineageTag": "467aed1e-aed5-4705-b6b8-c08e5289c863",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 436.73096150552215,
+            "y": 442.24620699569982
+          },
+          "nodeIndex": "dim_seguradora",
+          "nodeLineageTag": "694bf374-c7a6-4d7c-bcfc-7887428ebdb1",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 263.63063197437793,
+            "y": 795.10139086302684
+          },
+          "nodeIndex": "dim_seguradora_ranking",
+          "nodeLineageTag": "85c4085a-9298-4867-8666-61ca77569973",
+          "size": {
+            "height": 128,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 701.25167722033166,
+            "y": 88.547189712934141
+          },
+          "nodeIndex": "fato_previdencia",
+          "nodeLineageTag": "46ac41a2-31aa-4829-889a-10142b924487",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 442.25737937974884
+          },
+          "nodeIndex": "fato_resseguro_ramo",
+          "nodeLineageTag": "4d3e9927-8143-4dd4-a151-c43168930f38",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 227.52184857666225,
+            "y": 88.534114525908763
+          },
+          "nodeIndex": "fato_seguros_ramo",
+          "nodeLineageTag": "3e3c51db-fb9c-461c-9b21-146f0e7050a1",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
         }
       ],
       "name": "Todas as tabelas",

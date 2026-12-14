@@ -83,7 +83,7 @@ table fato_contas
 		displayFolder: Valores
 		lineageTag: 7c5e6dc0-2b4d-53c1-b1ac-569027cdfee0
 
-	/// Análise vertical: Valor Trimestre sobre a conta-base (Ativo Total para saldos, Receita Líquida para fluxos; nos bancos, que não têm receita líquida, Receitas da Intermediação Financeira).
+	/// Análise vertical: Valor Trimestre sobre a conta-base (Ativo Total para saldos, Receita Líquida para fluxos; nos bancos, que não têm receita líquida, Receitas da Intermediação Financeira; nas seguradoras do plano próprio, Receitas de Seguros e Comissões).
 	measure 'AV % Trimestre' =
 			VAR ContaBase = SELECTEDVALUE(dim_conta[conta_base_av])
 			VAR ValorBase =
@@ -93,10 +93,9 @@ table fato_contas
 			        dim_conta[conta_padrao_id] = ContaBase
 			    )
 			VAR ValorBaseBanco =
-			    CALCULATE(
-			        [Valor Trimestre],
-			        REMOVEFILTERS(dim_conta),
-			        dim_conta[conta_padrao_id] = "DRE_BANCO_RECEITA_INTERMEDIACAO"
+			    COALESCE(
+			        CALCULATE([Valor Trimestre], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DRE_BANCO_RECEITA_INTERMEDIACAO"),
+			        CALCULATE([Valor Trimestre], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_SEG_RECEITAS_OPERACIONAIS")
 			    )
 			RETURN
 			    DIVIDE([Valor Trimestre], IF(ISBLANK(ValorBase) && ContaBase = "DRE_RECEITA_LIQUIDA", ValorBaseBanco, ValorBase))
@@ -104,7 +103,7 @@ table fato_contas
 		displayFolder: Análise Vertical
 		lineageTag: 2bb45aec-346f-544d-9783-86a4977e0f78
 
-	/// Análise vertical em base TTM: Valor TTM sobre a conta-base (nos bancos, fluxos sobre as Receitas da Intermediação Financeira).
+	/// Análise vertical em base TTM: Valor TTM sobre a conta-base (nos bancos, fluxos sobre as Receitas da Intermediação Financeira; nas seguradoras, sobre as Receitas de Seguros e Comissões).
 	measure 'AV % TTM' =
 			VAR ContaBase = SELECTEDVALUE(dim_conta[conta_base_av])
 			VAR ValorBase =
@@ -114,10 +113,9 @@ table fato_contas
 			        dim_conta[conta_padrao_id] = ContaBase
 			    )
 			VAR ValorBaseBanco =
-			    CALCULATE(
-			        [Valor TTM],
-			        REMOVEFILTERS(dim_conta),
-			        dim_conta[conta_padrao_id] = "DRE_BANCO_RECEITA_INTERMEDIACAO"
+			    COALESCE(
+			        CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DRE_BANCO_RECEITA_INTERMEDIACAO"),
+			        CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_SEG_RECEITAS_OPERACIONAIS")
 			    )
 			RETURN
 			    DIVIDE([Valor TTM], IF(ISBLANK(ValorBase) && ContaBase = "DRE_RECEITA_LIQUIDA", ValorBaseBanco, ValorBase))
@@ -339,9 +337,9 @@ table fato_contas
 		displayFolder: Componentes
 		lineageTag: ddcce32f-3349-5da1-96e9-91dd125aedeb
 
-	/// Auxiliar: soma da conta em contexto na data de referência (última data do contexto), contando cada grupo econômico uma vez (entra_no_agregado). Fluxos em TTM, saldos na data. Exige uma única conta.
+	/// Auxiliar: soma da conta em contexto na data de referência do mercado (a última da seleção), contando cada grupo econômico uma vez (entra_no_agregado). Fluxos em TTM, saldos na data. Exige uma única conta.
 	measure 'Agregado na Data' =
-			VAR DataRef = MAX(fato_contas[dt_fim])
+			VAR DataRef = [Data de Referência do Mercado]
 			RETURN
 			    IF(
 			        HASONEVALUE(dim_conta[conta_padrao_id]),
@@ -440,7 +438,7 @@ table fato_contas
 
 	/// Variação da receita agregada contra 12 meses antes, só com empresas presentes nas duas datas (amostra constante: entradas e saídas da base não contam como crescimento).
 	measure 'Receita Agregada Var. a/a' =
-			VAR DataRef = MAX(fato_contas[dt_fim])
+			VAR DataRef = [Data de Referência do Mercado]
 			VAR DataAnt = EOMONTH(DataRef, -12)
 			VAR Empresas =
 			    CALCULATETABLE(
@@ -475,25 +473,31 @@ table fato_contas
 
 	/// Empresas com demonstrativo na data de referência (inclui controladas que publicam o próprio balanço).
 	measure 'Empresas na Data' =
-			VAR DataRef = MAX(fato_contas[dt_fim])
+			VAR DataRef = [Data de Referência do Mercado]
 			RETURN
 			    CALCULATE(DISTINCTCOUNT(fato_contas[cnpj_cia]), fato_contas[dt_fim] = DataRef)
 		formatString: #,0
 		displayFolder: Mercado
 		lineageTag: c5a4f649-9a4f-4d8e-8be4-50835db525fb
 
-	/// Grupos econômicos com demonstrativo na data de referência (cada grupo uma vez).
+	/// Grupos econômicos com valores que entram nos agregados na data de referência, contados pelo nome do grupo (cada grupo uma vez, mesmo quando a controladora entra com os saldos e a controlada com os fluxos, como J&F e JBS N.V. em 2026).
 	measure 'Grupos Econômicos na Data' =
-			VAR DataRef = MAX(fato_contas[dt_fim])
+			VAR DataRef = [Data de Referência do Mercado]
 			RETURN
-			    CALCULATE(DISTINCTCOUNT(fato_contas[cnpj_cia]), fato_contas[dt_fim] = DataRef, fato_contas[entra_no_agregado] = 1)
+			    COUNTROWS(
+			        CALCULATETABLE(
+			            SUMMARIZE(fato_contas, dim_empresa[grupo_economico]),
+			            fato_contas[dt_fim] = DataRef,
+			            fato_contas[entra_no_agregado] = 1
+			        )
+			    )
 		formatString: #,0
 		displayFolder: Mercado
 		lineageTag: 394d90dc-5a10-400c-86c7-01c6c0c87dd4
 
 	/// Número de setores com empresas na data de referência.
 	measure 'Setores na Data' =
-			VAR DataRef = MAX(fato_contas[dt_fim])
+			VAR DataRef = [Data de Referência do Mercado]
 			RETURN
 			    COUNTROWS(FILTER(VALUES(dim_empresa[setor]), CALCULATE(COUNTROWS(fato_contas), fato_contas[dt_fim] = DataRef) > 0))
 		formatString: #,0
@@ -502,7 +506,7 @@ table fato_contas
 
 	/// Número de subsetores com empresas na data de referência.
 	measure 'Subsetores na Data' =
-			VAR DataRef = MAX(fato_contas[dt_fim])
+			VAR DataRef = [Data de Referência do Mercado]
 			RETURN
 			    COUNTROWS(FILTER(VALUES(dim_empresa[subsetor]), CALCULATE(COUNTROWS(fato_contas), fato_contas[dt_fim] = DataRef) > 0))
 		formatString: #,0
@@ -511,7 +515,7 @@ table fato_contas
 
 	/// Fatia da receita agregada que cabe aos 10 maiores grupos econômicos em contexto (concentração).
 	measure 'Participação dos 10 Maiores Grupos' =
-			VAR DataRef = MAX(fato_contas[dt_fim])
+			VAR DataRef = [Data de Referência do Mercado]
 			VAR PorGrupo =
 			    ADDCOLUMNS(
 			        VALUES(dim_empresa[grupo_economico]),
@@ -540,75 +544,105 @@ table fato_contas
 		displayFolder: Visão Geral
 		lineageTag: 0ca34593-eb5a-44af-957f-fc5da3f75ce0
 
-	/// Visão geral: receita líquida TTM; para bancos, margem financeira TTM (receitas − despesas da intermediação).
-	measure 'Receita ou Margem Financeira TTM' = IF([Empresa É Banco], CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_BANCO_MARGEM_FINANCEIRA"), [Receita Líquida TTM])
+	/// Visão geral: receita líquida TTM; para bancos, margem financeira TTM (receitas − despesas da intermediação); para seguradoras, receitas de seguros e comissões TTM.
+	measure 'Receita ou Margem Financeira TTM' =
+			SWITCH(
+			    TRUE(),
+			    [Empresa É Banco], CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_BANCO_MARGEM_FINANCEIRA"),
+			    [Empresa É Seguradora], CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_SEG_RECEITAS_OPERACIONAIS"),
+			    [Receita Líquida TTM]
+			)
 		formatString: #,0
 		displayFolder: Visão Geral
 		lineageTag: 8647e7ea-caac-487e-ae9a-db19b886187f
 
-	/// Visão geral: EBITDA TTM; para bancos, resultado antes da PDD e dos tributos TTM.
-	measure 'EBITDA ou Resultado antes da PDD TTM' = IF([Empresa É Banco], CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_BANCO_RESULTADO_ANTES_PDD"), [EBITDA TTM])
+	/// Visão geral: EBITDA TTM; para bancos, resultado antes da PDD e dos tributos TTM; para seguradoras, resultado antes dos tributos TTM.
+	measure 'EBITDA ou Resultado antes da PDD TTM' =
+			SWITCH(
+			    TRUE(),
+			    [Empresa É Banco], CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_BANCO_RESULTADO_ANTES_PDD"),
+			    [Empresa É Seguradora], CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DRE_LAIR"),
+			    [EBITDA TTM]
+			)
 		formatString: #,0
 		displayFolder: Visão Geral
 		lineageTag: 7076eecd-5a86-4b8f-bba5-798fa708fbee
 
-	/// Valor TTM só das contas do tipo de empresa em contexto (as DER_BANCO para bancos, as demais para as outras): o gráfico de tendência da Visão geral mostra receita e EBITDA ou margem financeira e resultado antes da PDD.
-	measure 'Valor TTM Visão Geral' = VAR Bancaria = LEFT(SELECTEDVALUE(dim_conta[conta_padrao_id]), 9) = "DER_BANCO" RETURN IF(Bancaria = [Empresa É Banco], [Valor TTM])
+	/// Valor TTM só das contas do tipo de empresa em contexto: o gráfico de tendência da Visão geral mostra receita e EBITDA, margem financeira e resultado antes da PDD (bancos) ou receitas de seguros e comissões e resultado antes dos tributos (seguradoras).
+	measure 'Valor TTM Visão Geral' =
+			VAR Conta = SELECTEDVALUE(dim_conta[conta_padrao_id])
+			VAR Mostrar =
+			    SWITCH(
+			        TRUE(),
+			        [Empresa É Banco], Conta IN {"DER_BANCO_MARGEM_FINANCEIRA", "DER_BANCO_RESULTADO_ANTES_PDD"},
+			        [Empresa É Seguradora], Conta IN {"DER_SEG_RECEITAS_OPERACIONAIS", "DRE_LAIR"},
+			        Conta IN {"DRE_RECEITA_LIQUIDA", "DER_EBITDA"}
+			    )
+			RETURN
+			    IF(Mostrar, [Valor TTM])
 		formatString: #,0
 		isHidden
 		displayFolder: Visão Geral
 		lineageTag: d5bb5268-df38-421b-ad61-8279a8fa37db
 
 	/// Título do cartão de receita da Visão geral.
-	measure 'Título KPI Receita' = IF([Empresa É Banco], "Margem financeira (TTM)", "Receita líquida (TTM)")
+	measure 'Título KPI Receita' = SWITCH(TRUE(), [Empresa É Banco], "Margem financeira (TTM)", [Empresa É Seguradora], "Receitas de seguros e comissões (TTM)", "Receita líquida (TTM)")
 		isHidden
 		displayFolder: Visão Geral
 		lineageTag: d9cdbd09-9b1b-4ab5-a1d6-ce8a1adcae5d
 
 	/// Título do cartão de EBITDA da Visão geral.
-	measure 'Título KPI EBITDA' = IF([Empresa É Banco], "Resultado antes da PDD (TTM)", "EBITDA (TTM)")
+	measure 'Título KPI EBITDA' = SWITCH(TRUE(), [Empresa É Banco], "Resultado antes da PDD (TTM)", [Empresa É Seguradora], "Resultado antes dos tributos (TTM)", "EBITDA (TTM)")
 		isHidden
 		displayFolder: Visão Geral
 		lineageTag: c9f41418-5266-44d4-8d06-4047666a2bbd
 
 	/// Título do cartão de margem da Visão geral.
-	measure 'Título KPI Margem' = IF([Empresa É Banco], "Índice de eficiência", "Margem EBITDA")
+	measure 'Título KPI Margem' =
+			VAR Combinado = CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "SEG_COMBINADO")
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        [Empresa É Banco], "Índice de eficiência",
+			        [Empresa É Seguradora], IF(ISBLANK(Combinado), "Equivalência patrimonial / LAIR", "Índice combinado"),
+			        "Margem EBITDA"
+			    )
 		isHidden
 		displayFolder: Visão Geral
 		lineageTag: 6d3dc2c7-b9a4-46f6-8855-7bc8c9ef7a61
 
 	/// Título do cartão de alavancagem da Visão geral.
-	measure 'Título KPI Alavancagem' = IF([Empresa É Banco], "Alavancagem (ativo / PL)", "Dív. líq. c/ arrend. / EBITDA")
+	measure 'Título KPI Alavancagem' = SWITCH(TRUE(), [Empresa É Banco], "Alavancagem (ativo / PL)", [Empresa É Seguradora], "Resultado financeiro / LAIR", "Dív. líq. c/ arrend. / EBITDA")
 		isHidden
 		displayFolder: Visão Geral
 		lineageTag: fa3030a8-2d4e-43d0-b8a4-ddde01a30611
 
 	/// Título do gráfico de tendência de resultado da Visão geral.
-	measure 'Título Tendência Receita' = IF([Empresa É Banco], "Margem financeira e resultado antes da PDD (TTM, R$)", "Receita líquida e EBITDA (TTM, R$)")
+	measure 'Título Tendência Receita' = SWITCH(TRUE(), [Empresa É Banco], "Margem financeira e resultado antes da PDD (TTM, R$)", [Empresa É Seguradora], "Receitas de seguros e comissões e resultado antes dos tributos (TTM, R$)", "Receita líquida e EBITDA (TTM, R$)")
 		isHidden
 		displayFolder: Visão Geral
 		lineageTag: bbe202e7-10ac-4171-bf1a-798c36ec5f84
 
 	/// Título do gráfico de margens da Visão geral.
-	measure 'Título Tendência Margens' = IF([Empresa É Banco], "Margem financeira e custo do crédito (TTM)", "Margens (TTM)")
+	measure 'Título Tendência Margens' = SWITCH(TRUE(), [Empresa É Banco], "Margem financeira e custo do crédito (TTM)", [Empresa É Seguradora], "Índice combinado, sinistralidade e despesas administrativas (TTM)", "Margens (TTM)")
 		isHidden
 		displayFolder: Visão Geral
 		lineageTag: e60a8b33-a4cc-4f3e-b223-3bdc25a54331
 
 	/// Subtítulo do gráfico de margens da Visão geral.
-	measure 'Subtítulo Tendência Margens' = IF([Empresa É Banco], "Margem financeira sobre o ativo e custo do crédito sobre a carteira; com vários bancos, mediana", "Bruta, EBITDA e líquida; com várias empresas, mediana")
+	measure 'Subtítulo Tendência Margens' = SWITCH(TRUE(), [Empresa É Banco], "Margem financeira sobre o ativo e custo do crédito sobre a carteira; com vários bancos, mediana", [Empresa É Seguradora], "Sobre as receitas de seguro; sinistralidade só até 2022 (IFRS 17); holdings sem operação de seguro ficam vazias", "Bruta, EBITDA e líquida; com várias empresas, mediana")
 		isHidden
 		displayFolder: Visão Geral
 		lineageTag: 8185eb05-374d-406c-8c5d-9c14c481f712
 
 	/// Título do gráfico de alavancagem da Visão geral.
-	measure 'Título Alavancagem Visão Geral' = IF([Empresa É Banco], "Alavancagem: ativo / patrimônio líquido", "Alavancagem: dívida líquida / EBITDA")
+	measure 'Título Alavancagem Visão Geral' = SWITCH(TRUE(), [Empresa É Banco], "Alavancagem: ativo / patrimônio líquido", [Empresa É Seguradora], "Composição do resultado: financeiro e participações", "Alavancagem: dívida líquida / EBITDA")
 		isHidden
 		displayFolder: Visão Geral
 		lineageTag: 6c3dd637-0fb7-48bb-8a2f-df1fc9da520f
 
 	/// Subtítulo do gráfico de alavancagem da Visão geral.
-	measure 'Subtítulo Alavancagem Visão Geral' = IF([Empresa É Banco], "Ativo total sobre o PL", "Com e sem arrendamentos (IFRS 16)")
+	measure 'Subtítulo Alavancagem Visão Geral' = SWITCH(TRUE(), [Empresa É Banco], "Ativo total sobre o PL", [Empresa É Seguradora], "Resultado financeiro e equivalência patrimonial sobre o resultado antes dos tributos", "Com e sem arrendamentos (IFRS 16)")
 		isHidden
 		displayFolder: Visão Geral
 		lineageTag: ba9155be-cc59-446f-b5e0-f419ff1e9d07
@@ -640,7 +674,7 @@ table fato_contas
 		displayFolder: Valores
 		lineageTag: ae466467-3554-4aa2-941e-aa87f44c3047
 
-	/// Análise vertical da matriz anual: Valor no Ano sobre a conta-base (bancos: fluxos sobre as Receitas da Intermediação Financeira).
+	/// Análise vertical da matriz anual: Valor no Ano sobre a conta-base (bancos: fluxos sobre as Receitas da Intermediação Financeira; seguradoras: sobre as Receitas de Seguros e Comissões).
 	measure 'AV % no Ano' =
 			VAR ContaBase = SELECTEDVALUE(dim_conta[conta_base_av])
 			VAR ValorBase =
@@ -650,10 +684,9 @@ table fato_contas
 			        dim_conta[conta_padrao_id] = ContaBase
 			    )
 			VAR ValorBaseBanco =
-			    CALCULATE(
-			        [Valor no Ano],
-			        REMOVEFILTERS(dim_conta),
-			        dim_conta[conta_padrao_id] = "DRE_BANCO_RECEITA_INTERMEDIACAO"
+			    COALESCE(
+			        CALCULATE([Valor no Ano], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DRE_BANCO_RECEITA_INTERMEDIACAO"),
+			        CALCULATE([Valor no Ano], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_SEG_RECEITAS_OPERACIONAIS")
 			    )
 			RETURN
 			    DIVIDE([Valor no Ano], IF(ISBLANK(ValorBase) && ContaBase = "DRE_RECEITA_LIQUIDA", ValorBaseBanco, ValorBase))
@@ -698,6 +731,65 @@ table fato_contas
 		isHidden
 		displayFolder: Destaques
 		lineageTag: 07e4cdc0-5f87-44fb-a956-c23422cd5ee9
+
+	/// Valor de mercado somado na data de referência. Conta toda empresa listada com cotação, holding e controlada listadas cada uma (como o total da B3).
+	measure 'Valor de Mercado Agregado' =
+			VAR DataRef = [Data de Referência do Mercado]
+			RETURN
+			    CALCULATE(
+			        SUM(fato_contas[vl_trimestre]),
+			        fato_contas[dt_fim] = DataRef,
+			        REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_VALOR_MERCADO"
+			    )
+		formatString: #,0
+		displayFolder: Mercado
+		lineageTag: c803ef3a-ddcb-4377-a2c4-c866194bda3c
+
+	/// Valor de Mercado Agregado em bilhões de reais (para tabelas).
+	measure 'Valor de Mercado Agregado (R$ bi)' = DIVIDE([Valor de Mercado Agregado], 1e9)
+		formatString: #,0.0
+		displayFolder: Mercado
+		lineageTag: 39eb4abd-ad19-4d61-8989-0a1b6ad6bdd2
+
+	/// Valor de mercado agregado em contexto sobre o do mercado (mantém o filtro de listagem e o de plano de contas da página, que tira os bancos).
+	measure 'Participação no Valor de Mercado' = DIVIDE([Valor de Mercado Agregado], CALCULATE([Valor de Mercado Agregado], ALLEXCEPT(dim_empresa, dim_empresa[plano_contas], dim_empresa[listagem_grupo])))
+		formatString: 0.0%
+		displayFolder: Mercado
+		lineageTag: 6be84ab0-bc99-48cb-8963-483fbb74ef68
+
+	/// Valor de mercado somado sobre o lucro da controladora (TTM) somado, só nas empresas com os dois na data de referência. Prejuízos entram na soma; em branco se o lucro somado não for positivo.
+	measure 'P/L Agregado' =
+			VAR DataRef = [Data de Referência do Mercado]
+			VAR PorEmpresa =
+			    ADDCOLUMNS(
+			        CALCULATETABLE(
+			            VALUES(fato_contas[cnpj_cia]),
+			            fato_contas[dt_fim] = DataRef,
+			            REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_VALOR_MERCADO"
+			        ),
+			        "@valor", CALCULATE(SUM(fato_contas[vl_trimestre]), fato_contas[dt_fim] = DataRef, REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DER_VALOR_MERCADO"),
+			        "@lucro", CALCULATE(SUM(fato_contas[vl_ttm]), fato_contas[dt_fim] = DataRef, REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DRE_LUCRO_LIQ_CONTROLADORA")
+			    )
+			VAR Comparaveis = FILTER(PorEmpresa, NOT ISBLANK([@valor]) && NOT ISBLANK([@lucro]))
+			VAR Lucro = SUMX(Comparaveis, [@lucro])
+			RETURN
+			    IF(Lucro > 0, DIVIDE(SUMX(Comparaveis, [@valor]), Lucro))
+		formatString: 0.0"x"
+		displayFolder: Mercado
+		lineageTag: a057d229-6c3e-4ba4-9b88-40de51fa2076
+
+	/// Auxiliar: data de referência dos agregados de mercado: a última data da seleção (filtros da página e cliques em outros visuais), a mesma para todas as linhas de um visual. Uma empresa que parou de publicar (ex.: Atacadão, até set/2025) fica de fora, em vez de aparecer com o último valor dela.
+	measure 'Data de Referência do Mercado' = CALCULATE(MAX(fato_contas[dt_fim]), ALLSELECTED(dim_empresa))
+		formatString: dd/mm/yyyy
+		isHidden
+		displayFolder: Mercado
+		lineageTag: 1442726d-0883-4f11-b668-f933d0f6a310
+
+	/// Verdadeiro quando as empresas em contexto são todas do plano de contas das seguradoras (BB Seguridade, IRB, Aliança da Bahia): a Visão geral troca os KPIs e gráficos pelos de seguros.
+	measure 'Empresa É Seguradora' = SELECTEDVALUE(dim_empresa[plano_contas]) = "SEGURADORA"
+		isHidden
+		displayFolder: Visão Geral
+		lineageTag: 57ef1aa8-787e-461a-83b9-5211596d342b
 
 	column cnpj_cia
 		dataType: string

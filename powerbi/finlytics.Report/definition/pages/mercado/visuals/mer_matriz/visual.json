@@ -200,6 +200,36 @@
               "queryRef": "fato_indicadores.ROE",
               "nativeQueryRef": "ROE",
               "displayName": "ROE mediano"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Valor de Mercado Agregado (R$ bi)"
+                }
+              },
+              "queryRef": "fato_contas.Valor de Mercado Agregado (R$ bi)",
+              "nativeQueryRef": "Valor de Mercado Agregado (R$ bi)",
+              "displayName": "Valor de mercado (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "P/L Agregado"
+                }
+              },
+              "queryRef": "fato_contas.P/L Agregado",
+              "nativeQueryRef": "P/L Agregado",
+              "displayName": "P/L agregado"
             }
           ]
         }
@@ -284,13 +314,34 @@
                   }
                 }
               ],
-              "isToggled": true,
               "children": [
                 {
                   "identityValues": [
                     {
                       "Literal": {
                         "Value": "'Bancos'"
+                      }
+                    }
+                  ],
+                  "isToggled": true
+                }
+              ]
+            },
+            {
+              "identityValues": [
+                {
+                  "Literal": {
+                    "Value": "'Petróleo, Gás e Biocombustíveis'"
+                  }
+                }
+              ],
+              "isToggled": true,
+              "children": [
+                {
+                  "identityValues": [
+                    {
+                      "Literal": {
+                        "Value": "'Petróleo e Gás'"
                       }
                     }
                   ],
@@ -522,5 +573,205 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "17d5d1e8465c073cc48b",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_empresa"
+              }
+            },
+            "Property": "setor"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "868e6b73f4db6df4ebf1",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_empresa"
+              }
+            },
+            "Property": "subsetor"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "6c8199e4310405465708",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_empresa"
+              }
+            },
+            "Property": "nome"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "51dbe1be4a62aedc12f0",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_contas"
+              }
+            },
+            "Property": "Grupos Econômicos na Data"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "07c77078a45572bcd958",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_contas"
+              }
+            },
+            "Property": "Empresas na Data"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "11512d7da3037fc3203c",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_contas"
+              }
+            },
+            "Property": "Receita Agregada (R$ bi)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "42b44e2e5f36dba94adc",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_contas"
+              }
+            },
+            "Property": "Participação na Receita"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "ebedfa2d63ed262c7f4a",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_contas"
+              }
+            },
+            "Property": "Receita Agregada Var. a/a"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "420fb9e66f07a7652290",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_contas"
+              }
+            },
+            "Property": "Margem EBITDA Agregada"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "aa9730c3d0d92e9d226e",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_indicadores"
+              }
+            },
+            "Property": "Margem EBITDA"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "f7876073afb7037d7732",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_contas"
+              }
+            },
+            "Property": "Dív. Líq. / EBITDA Agregado"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "d4aae29ebedeb6b37a9b",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_indicadores"
+              }
+            },
+            "Property": "ROE"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "c43fb8b11ee0fa20f77b",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_contas"
+              }
+            },
+            "Property": "Valor de Mercado Agregado (R$ bi)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "4a9585458b9364ea1f38",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_contas"
+              }
+            },
+            "Property": "P/L Agregado"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

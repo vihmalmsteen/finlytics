@@ -1,0 +1,124 @@
+/// Contribuições e resgates dos últimos 12 meses e reservas (VGBL e PGBL) por entidade, produto e trimestre (SES da SUSEP).
+table fato_previdencia
+	lineageTag: 46ac41a2-31aa-4829-889a-10142b924487
+
+	/// Reservas (VGBL e PGBL) do contexto na data de referência da seleção.
+	measure 'Reservas por Produto' =
+			VAR DataRef = CALCULATE(MAX(fato_previdencia[dt_fim]), ALLSELECTED(dim_seguradora), REMOVEFILTERS(fato_previdencia[produto]))
+			RETURN
+			    CALCULATE(SUM(fato_previdencia[reservas]), fato_previdencia[dt_fim] = DataRef)
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 83168f04-1630-4c33-bbdc-b280d230a299
+
+	/// Contribuições (TTM) do contexto.
+	measure 'Contribuições por Produto' =
+			VAR DataRef = CALCULATE(MAX(fato_previdencia[dt_fim]), ALLSELECTED(dim_seguradora), REMOVEFILTERS(fato_previdencia[produto]))
+			RETURN
+			    CALCULATE(SUM(fato_previdencia[contribuicoes]), fato_previdencia[dt_fim] = DataRef)
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: aad41402-ee7b-42fd-98cc-f7435241f5f6
+
+	/// Resgates (TTM) do contexto.
+	measure 'Resgates por Produto' =
+			VAR DataRef = CALCULATE(MAX(fato_previdencia[dt_fim]), ALLSELECTED(dim_seguradora), REMOVEFILTERS(fato_previdencia[produto]))
+			RETURN
+			    CALCULATE(SUM(fato_previdencia[resgates]), fato_previdencia[dt_fim] = DataRef)
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 72bdaf5d-3e1a-4d82-8d15-954a7923ec7a
+
+	/// Reservas em bilhões de reais.
+	measure 'Reservas por Produto (R$ bi)' = DIVIDE([Reservas por Produto], 1e9)
+		formatString: #,0.0
+		displayFolder: Seguros
+		lineageTag: 2f9c99ed-ccc4-48b3-89d6-206125e8fecf
+
+	/// Contribuições (TTM) em bilhões de reais.
+	measure 'Contribuições por Produto (R$ bi)' = DIVIDE([Contribuições por Produto], 1e9)
+		formatString: #,0.0
+		displayFolder: Seguros
+		lineageTag: 208af74a-2f09-4ad4-8782-92049013f98a
+
+	/// Contribuições do produto sobre as de todos os produtos, para as entidades do contexto.
+	measure 'Participação do Produto nas Contribuições' = DIVIDE([Contribuições por Produto], CALCULATE([Contribuições por Produto], REMOVEFILTERS(fato_previdencia[produto])))
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: cba2aed3-72d9-4084-bf9e-619f1cf34a47
+
+	/// Reservas do produto sobre as de VGBL e PGBL, para as entidades do contexto.
+	measure 'Participação do Produto nas Reservas' = DIVIDE([Reservas por Produto], CALCULATE([Reservas por Produto], REMOVEFILTERS(fato_previdencia[produto])))
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 56fd6e87-f146-40f6-be23-2573076a2d8a
+
+	column cod_seguradora
+		dataType: string
+		isHidden
+		lineageTag: fbf37807-5fd4-4d49-a92c-09bb679101e1
+		summarizeBy: none
+		sourceColumn: cod_seguradora
+
+		annotation SummarizationSetBy = Automatic
+
+	column dt_fim
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: d4503cb2-acb9-4569-84e2-6f8bcbc3697f
+		summarizeBy: none
+		sourceColumn: dt_fim
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column produto
+		dataType: string
+		lineageTag: 1264a73a-9d8c-4406-a9df-79b5cfd37663
+		summarizeBy: none
+		sourceColumn: produto
+
+		annotation SummarizationSetBy = Automatic
+
+	column contribuicoes
+		dataType: double
+		isHidden
+		lineageTag: 36fac7ca-63b4-40b2-91cf-00a8f06a67cb
+		summarizeBy: sum
+		sourceColumn: contribuicoes
+
+		annotation SummarizationSetBy = Automatic
+
+	column resgates
+		dataType: double
+		isHidden
+		lineageTag: 255249f2-708d-4171-a74e-fb3d6b96d352
+		summarizeBy: sum
+		sourceColumn: resgates
+
+		annotation SummarizationSetBy = Automatic
+
+	column reservas
+		dataType: double
+		isHidden
+		lineageTag: 56d20e0f-2f11-4697-bcff-7215556503a8
+		summarizeBy: sum
+		sourceColumn: reservas
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fato_previdencia = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "fato_previdencia.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

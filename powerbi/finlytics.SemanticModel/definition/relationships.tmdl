@@ -50,3 +50,43 @@ relationship ee2cdd19-b732-499c-9982-02ff61998a7c
 	fromColumn: dim_banco.cod_inst
 	toColumn: dim_banco_ranking.cod_inst
 
+relationship d00efb64-cd57-49a4-88cb-87df6f3b8941
+	fromColumn: fato_seguros.cod_seguradora
+	toColumn: dim_seguradora.cod_seguradora
+
+relationship 99968a62-e3ab-4c83-a2e8-db1885fa4227
+	fromColumn: fato_seguros.metrica_id
+	toColumn: dim_metrica_seguro.metrica_id
+
+relationship 5931425e-e33e-41cf-bfcd-3b476dbd0837
+	fromColumn: fato_seguros.dt_fim
+	toColumn: dim_calendario.data
+
+relationship 7b35ad0b-3975-412d-b093-e263b3d6bdc7
+	fromColumn: fato_seguros_ramo.cod_seguradora
+	toColumn: dim_seguradora.cod_seguradora
+
+relationship 4381818e-4350-4d90-b5d7-4414f736eb1c
+	fromColumn: fato_seguros_ramo.dt_fim
+	toColumn: dim_calendario.data
+
+relationship 081fc918-2a32-4d4e-9f73-2df1badffb54
+	fromColumn: dim_seguradora.cod_seguradora
+	toColumn: dim_seguradora_ranking.cod_seguradora
+
+relationship 61b2fb82-449b-49f2-9aba-f953d7897ee1
+	fromColumn: fato_resseguro_ramo.cod_seguradora
+	toColumn: dim_seguradora.cod_seguradora
+
+relationship c4ce2318-1304-4bb6-84fc-fc8201dafb67
+	fromColumn: fato_resseguro_ramo.dt_fim
+	toColumn: dim_calendario.data
+
+relationship 2baf67f9-5ad4-49b3-bbba-e147c913f8bb
+	fromColumn: fato_previdencia.cod_seguradora
+	toColumn: dim_seguradora.cod_seguradora
+
+relationship 46c7d7a9-c2ed-4fbb-a449-f803d7ece495
+	fromColumn: fato_previdencia.dt_fim
+	toColumn: dim_calendario.data
+

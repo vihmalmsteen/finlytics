@@ -1,0 +1,125 @@
+/// Entidades da camada SUSEP (SES: seguradoras, previdência, capitalização e resseguradores): grupo econômico, mercado principal, grupo de comparação (ramo_principal), ramo de seguros, atuação e ligação com a holding listada na CVM.
+table dim_seguradora
+	lineageTag: 694bf374-c7a6-4d7c-bcfc-7887428ebdb1
+
+	column cod_seguradora
+		dataType: string
+		isHidden
+		lineageTag: a24409b7-ed67-4b71-a9d6-4d4f5890ac8c
+		summarizeBy: none
+		sourceColumn: cod_seguradora
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome
+		dataType: string
+		lineageTag: 23601b8b-4daf-4376-9503-0868f5f54c02
+		summarizeBy: none
+		sourceColumn: nome
+
+		annotation SummarizationSetBy = Automatic
+
+	column grupo
+		dataType: string
+		lineageTag: bafcf980-998c-4a15-81e8-714bd86ed001
+		summarizeBy: none
+		sourceColumn: grupo
+
+		annotation SummarizationSetBy = Automatic
+
+	column ramo_principal
+		dataType: string
+		lineageTag: 2a7ce360-e3d5-4107-90cf-40daec81bada
+		summarizeBy: none
+		sourceColumn: ramo_principal
+
+		annotation SummarizationSetBy = Automatic
+
+	column cnpj
+		dataType: string
+		isHidden
+		lineageTag: 1134625e-bb8c-4268-8140-718a3a70393f
+		summarizeBy: none
+		sourceColumn: cnpj
+
+		annotation SummarizationSetBy = Automatic
+
+	column cnpj_cia
+		dataType: string
+		isHidden
+		lineageTag: c2895354-70c9-4ebe-b18b-48de61c0dbca
+		summarizeBy: none
+		sourceColumn: cnpj_cia
+
+		annotation SummarizationSetBy = Automatic
+
+	column listado
+		dataType: string
+		lineageTag: 840d41dc-700b-4edc-af33-cbb47c5d21a7
+		summarizeBy: none
+		sourceColumn: listado
+
+		annotation SummarizationSetBy = Automatic
+
+	column posicao_porte
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: bc02a66e-15e5-4556-99a6-f690fa2b41b8
+		summarizeBy: none
+		sourceColumn: posicao_porte
+
+		annotation SummarizationSetBy = Automatic
+
+	column posicao_porte_ramo
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 84c3ddd9-1bd5-41aa-ae89-d433c8ce9b1b
+		summarizeBy: none
+		sourceColumn: posicao_porte_ramo
+
+		annotation SummarizationSetBy = Automatic
+
+	column mercado_principal
+		dataType: string
+		lineageTag: c6ab4ae3-faa3-4f3d-a46d-42304aba1c83
+		summarizeBy: none
+		sourceColumn: mercado_principal
+
+		annotation SummarizationSetBy = Automatic
+
+	column ramo_seguros
+		dataType: string
+		lineageTag: b2ebb10c-67a8-47dd-a549-5ef3e5dddecf
+		summarizeBy: none
+		sourceColumn: ramo_seguros
+
+		annotation SummarizationSetBy = Automatic
+
+	column atuacao_prev_cap
+		dataType: string
+		lineageTag: bfa1107e-af3a-4a7e-b7ce-bbff1e900fae
+		summarizeBy: none
+		sourceColumn: atuacao_prev_cap
+
+		annotation SummarizationSetBy = Automatic
+
+	column tipo_resseguro
+		dataType: string
+		lineageTag: 295b4a63-e32b-4ea1-afbc-240430e26316
+		summarizeBy: none
+		sourceColumn: tipo_resseguro
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_seguradora = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_seguradora.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

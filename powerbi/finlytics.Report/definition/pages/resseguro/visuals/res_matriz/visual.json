@@ -1,0 +1,545 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "res_matriz",
+  "position": {
+    "x": 24,
+    "y": 664,
+    "z": 11000,
+    "height": 392,
+    "width": 1872,
+    "tabOrder": 10000
+  },
+  "visual": {
+    "visualType": "pivotTable",
+    "query": {
+      "queryState": {
+        "Rows": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_seguradora"
+                    }
+                  },
+                  "Property": "tipo_resseguro"
+                }
+              },
+              "queryRef": "dim_seguradora.tipo_resseguro",
+              "nativeQueryRef": "tipo_resseguro",
+              "active": true,
+              "displayName": "Tipo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_seguradora"
+                    }
+                  },
+                  "Property": "nome"
+                }
+              },
+              "queryRef": "dim_seguradora.nome",
+              "nativeQueryRef": "nome",
+              "active": false,
+              "displayName": "Ressegurador"
+            }
+          ]
+        },
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Cessões de Resseguro (R$ bi)"
+                }
+              },
+              "queryRef": "fato_seguros.Cessões de Resseguro (R$ bi)",
+              "nativeQueryRef": "Cessões de Resseguro (R$ bi)",
+              "displayName": "Cessões (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Participação nas Cessões"
+                }
+              },
+              "queryRef": "fato_seguros.Participação nas Cessões",
+              "nativeQueryRef": "Participação nas Cessões",
+              "displayName": "Part. nas cessões"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Recuperações / Cessões (resseguro)"
+                }
+              },
+              "queryRef": "fato_seguros.Recuperações / Cessões (resseguro)",
+              "nativeQueryRef": "Recuperações / Cessões (resseguro)",
+              "displayName": "Recuperações / cessões"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Comissões / Cessões (resseguro)"
+                }
+              },
+              "queryRef": "fato_seguros.Comissões / Cessões (resseguro)",
+              "nativeQueryRef": "Comissões / Cessões (resseguro)",
+              "displayName": "Comissões / cessões"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Índice Combinado (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Índice Combinado (seguros)",
+              "nativeQueryRef": "Índice Combinado (seguros)",
+              "displayName": "Combinado"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Índice Combinado Ampliado (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Índice Combinado Ampliado (seguros)",
+              "nativeQueryRef": "Índice Combinado Ampliado (seguros)",
+              "displayName": "Combinado ampliado"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "ROE (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.ROE (seguros)",
+              "nativeQueryRef": "ROE (seguros)",
+              "displayName": "ROE"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_seguros"
+                    }
+                  },
+                  "Property": "Solvência (seguros)"
+                }
+              },
+              "queryRef": "fato_seguros.Solvência (seguros)",
+              "nativeQueryRef": "Solvência (seguros)",
+              "displayName": "Solvência"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fato_seguros"
+                  }
+                },
+                "Property": "Cessões de Resseguro (R$ bi)"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "expansionStates": [
+      {
+        "roles": [
+          "Rows"
+        ],
+        "levels": [
+          {
+            "queryRefs": [
+              "dim_seguradora.tipo_resseguro"
+            ],
+            "isCollapsed": true,
+            "identityKeys": [
+              {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_seguradora"
+                    }
+                  },
+                  "Property": "tipo_resseguro"
+                }
+              }
+            ],
+            "isPinned": true
+          },
+          {
+            "queryRefs": [
+              "dim_seguradora.nome"
+            ],
+            "isCollapsed": true,
+            "isPinned": true
+          }
+        ],
+        "root": {}
+      }
+    ],
+    "objects": {
+      "subTotals": [
+        {
+          "properties": {
+            "rowSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "columnSubtotals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            },
+            "rowSubtotalsPosition": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnFormatting": [
+        {
+          "properties": {
+            "dataBars": {
+              "positiveColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#338ced'"
+                      }
+                    }
+                  }
+                }
+              },
+              "negativeColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#338ced'"
+                      }
+                    }
+                  }
+                }
+              },
+              "axisColor": {
+                "solid": {
+                  "color": {
+                    "expr": {
+                      "Literal": {
+                        "Value": "'#474747'"
+                      }
+                    }
+                  }
+                }
+              },
+              "reverseDirection": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              },
+              "hideText": {
+                "expr": {
+                  "Literal": {
+                    "Value": "false"
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "fato_seguros.Participação nas Cessões"
+          }
+        }
+      ],
+      "values": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "columnHeaders": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "rowHeaders": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "12D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Resseguradores por tipo'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Expanda um tipo para os resseguradores. Cessões e participação somam; índices são a mediana (total = toda a seleção). Admitidos e eventuais são sediados no exterior e não entregam o FIP: sem combinado, ROE nem solvência'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "9bc21f8aa272bf038db7",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_seguradora"
+              }
+            },
+            "Property": "tipo_resseguro"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "a75f5b0d6c6fc46a20c9",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_seguradora"
+              }
+            },
+            "Property": "nome"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "5b6239a837389ff1dac3",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Cessões de Resseguro (R$ bi)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "030de2c9b9b69db9b5b4",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Participação nas Cessões"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "f1c4e1e1017b89dfefb9",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Recuperações / Cessões (resseguro)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "ca79d8b0b7e58bf5f167",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Comissões / Cessões (resseguro)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "afc5ee64fdec344f51a5",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Índice Combinado (seguros)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "ee024f90c92515b4fca8",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Índice Combinado Ampliado (seguros)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "0aabf67f70e01369f448",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "ROE (seguros)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "054d53f23e593dc29fdf",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_seguros"
+              }
+            },
+            "Property": "Solvência (seguros)"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

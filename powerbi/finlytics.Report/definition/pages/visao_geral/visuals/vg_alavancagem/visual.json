@@ -203,6 +203,20 @@
                           "Value": "'BANCO_ALAVANCAGEM'"
                         }
                       }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'SEG_RESULTADO_FIN_LAIR'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'SEG_EQUIVALENCIA_LAIR'"
+                        }
+                      }
                     ]
                   ]
                 }

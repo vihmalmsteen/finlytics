@@ -18,8 +18,8 @@ Regras: um par consolida se a receita da controladora for ao menos 80% da receit
 base outro controlador sem relação com este (sinal de controle compartilhado: MRS, Norte Energia).
 
 Uso:
-    python src/6_grupos_economicos.py                  # FRE dos últimos 6 anos
-    python src/6_grupos_economicos.py --anos 2025 2026
+    python src/5_grupos_economicos.py                  # FRE dos últimos 6 anos
+    python src/5_grupos_economicos.py --anos 2025 2026
 
 Linhas com origem "manual" são preservadas como estão: para corrigir uma sugestão, troque a
 origem para manual e ajuste "consolida" (S/N). Só dados de empresas: CPFs não são lidos.

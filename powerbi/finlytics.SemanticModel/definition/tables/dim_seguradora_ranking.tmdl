@@ -1,0 +1,32 @@
+/// Nomes das seguradoras para o eixo do ranking da página Seguradora vs. pares (lidos do Parquet de dim_seguradora). Filtra dim_seguradora: a segmentação Seguradora não encolhe esse eixo.
+table dim_seguradora_ranking
+	lineageTag: 85c4085a-9298-4867-8666-61ca77569973
+
+	column cod_seguradora
+		dataType: string
+		isHidden
+		lineageTag: e77f0cdc-55bf-4ee1-a3f6-67e510b88e66
+		summarizeBy: none
+		sourceColumn: cod_seguradora
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome
+		dataType: string
+		lineageTag: eaae6da6-e590-4688-8d9c-4ab16902cdf1
+		summarizeBy: none
+		sourceColumn: nome
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_seguradora_ranking = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_seguradora.parquet")),
+				    Nomes = Table.Distinct(Table.SelectColumns(Fonte, {"cod_seguradora", "nome"}))
+				in
+				    Nomes
+
+	annotation PBI_ResultType = Table
+

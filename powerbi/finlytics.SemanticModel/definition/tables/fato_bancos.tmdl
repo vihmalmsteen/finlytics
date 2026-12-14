@@ -230,11 +230,12 @@ table fato_bancos
 
 		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_metrica_banco[unidade], dim_metrica_banco[metrica_id], [ID Métrica Banco em Foco]), "%", "0.0%", "R$", "#,0", "0.00""x""")
 
-	/// Posição do banco no segmento na métrica em foco.
+	/// Posição do banco no segmento na métrica em foco; "–" sem banco escolhido, sem valor ou em métrica sem melhor/pior (múltiplos).
 	measure 'Posição em Foco (bancos)' =
 			VAR Foco = [ID Métrica Banco em Foco]
+			VAR Posicao = CALCULATE([Posição no Segmento (bancos)], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = Foco)
 			RETURN
-			    CALCULATE([Posição no Segmento (bancos)], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = Foco)
+			    IF(ISBLANK(Posicao), "–", Posicao)
 		displayFolder: Bancos
 		lineageTag: 96c149c2-f43f-4546-842e-974164d06f9e
 
@@ -246,12 +247,25 @@ table fato_bancos
 
 		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_metrica_banco[unidade], dim_metrica_banco[metrica_id], [ID Métrica Banco em Foco]), "%", "0.0%", "R$", "#,0", "0.00""x""")
 
-	/// Filtro do ranking: 1 para os bancos do mesmo segmento do banco escolhido (todos, sem banco escolhido).
+	/// Filtro do ranking: 1 para os 15 maiores pelo ativo (na última data da camada) do segmento do banco escolhido, ou do sistema sem escolha, e para o próprio escolhido; só com valor na métrica em foco. O corte evita que instituições minúsculas com valores extremos (Basileia de corretoras com quase nenhum ativo de risco) dominem o eixo.
 	measure 'Mostrar no Ranking de Bancos' =
 			VAR SegmentoEscolhido = CALCULATE(SELECTEDVALUE(dim_banco[segmento]), ALLSELECTED(dim_banco))
+			VAR BancoEscolhido = CALCULATE(SELECTEDVALUE(dim_banco[cod_inst]), ALLSELECTED(dim_banco))
 			VAR SegmentoLinha = CALCULATE(SELECTEDVALUE(dim_banco[segmento]), REMOVEFILTERS(dim_banco[nome]))
+			VAR Posicao =
+			    CALCULATE(
+			        IF(ISBLANK(SegmentoEscolhido), MAX(dim_banco[posicao_ativo]), MAX(dim_banco[posicao_ativo_segmento])),
+			        REMOVEFILTERS(dim_banco[nome])
+			    )
+			VAR EntreOsMaiores = NOT ISBLANK(Posicao) && Posicao <= 15
+			VAR Escolhido = NOT ISBLANK(BancoEscolhido) && SELECTEDVALUE(dim_banco_ranking[cod_inst]) = BancoEscolhido
 			RETURN
-			    IF(NOT ISBLANK([Valor no Ranking de Bancos]) && (ISBLANK(SegmentoEscolhido) || SegmentoLinha = SegmentoEscolhido), 1)
+			    IF(
+			        NOT ISBLANK([Valor no Ranking de Bancos])
+			            && (ISBLANK(SegmentoEscolhido) || SegmentoLinha = SegmentoEscolhido)
+			            && (EntreOsMaiores || Escolhido),
+			        1
+			    )
 		formatString: 0
 		isHidden
 		displayFolder: Bancos
@@ -286,6 +300,12 @@ table fato_bancos
 		formatString: #,0.0
 		displayFolder: Bancos
 		lineageTag: 00ab84ad-38ab-4438-b1ab-7d9b1c19ee84
+
+	/// Valor de mercado sobre o PL dos controladores (só bancos listados, balanço da CVM); com vários bancos, a mediana.
+	measure 'P/VP (bancos)' = CALCULATE([Métrica Banco], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "P_VP")
+		formatString: 0.00"x"
+		displayFolder: Bancos
+		lineageTag: 4e0d7c52-8f1b-4a3e-9c6d-2b7f5a1e8d93
 
 	column cod_inst
 		dataType: string

@@ -1,13 +1,14 @@
 """Coleta ITR e DFP e o cadastro de companhias abertas da CVM.
 
 Usa o demonstrativo consolidado; empresas sem controladas só publicam o individual, que entra
-no lugar (por documento: consolidado se existir, senão individual).
+no lugar (por documento: consolidado se existir com algum valor, senão individual). Há quem
+entregue o consolidado todo zerado, com os números no individual (TIM em 2024 e 2025).
 
 Uso:
-    python 1_demonstrativos.py                          # últimos 6 anos, ITR + DFP + cadastro
-    python 1_demonstrativos.py --anos 2025 2026         # só os anos indicados
-    python 1_demonstrativos.py --docs ITR --anos 2026   # só ITR de 2026 (ex.: novo trimestre)
-    python 1_demonstrativos.py --sem-cadastro           # sem cadastro nem valores mobiliários (FCA)
+    python src/1_demonstrativos.py                          # últimos 6 anos, ITR + DFP + cadastro
+    python src/1_demonstrativos.py --anos 2025 2026         # só os anos indicados
+    python src/1_demonstrativos.py --docs ITR --anos 2026   # só ITR de 2026 (ex.: novo trimestre)
+    python src/1_demonstrativos.py --sem-cadastro           # sem cadastro nem valores mobiliários (FCA)
 
 Idempotente: cada arquivo (TIPO_DOC, ANO_ARQUIVO) é apagado e regravado numa única
 transação, então reexecutar substitui a carga anterior em vez de duplicá-la.
@@ -153,11 +154,13 @@ def ler_demonstrativos(zf: zipfile.ZipFile, tipo_doc: str, ano: int) -> pd.DataF
     df = df[df["ORDEM_EXERC"] == "ÚLTIMO"]
 
     # Quem consolida também publica o individual (que somaria em dobro com o consolidado):
-    # o individual só fica nos documentos sem nenhuma linha consolidada.
+    # o individual só fica nos documentos sem consolidado, ou com o consolidado todo zerado.
     documento: list[str] = ["CNPJ_CIA", "DT_REFER", "VERSAO"]
-    com_consolidado = df.loc[df["ESCOPO"] == "CON", documento].drop_duplicates().assign(_tem_con=True)
+    preenchido = pd.to_numeric(df["VL_CONTA"], errors="coerce").fillna(0) != 0
+    com_consolidado = df.loc[(df["ESCOPO"] == "CON") & preenchido, documento].drop_duplicates().assign(_tem_con=True)
     df = df.merge(com_consolidado, on=documento, how="left")
-    df = df[(df["ESCOPO"] == "CON") | df["_tem_con"].isna()].drop(columns="_tem_con").copy()
+    usa_con = df["_tem_con"].notna()
+    df = df[(df["ESCOPO"] == "CON") == usa_con].drop(columns="_tem_con").copy()
 
     escalas_desconhecidas: set[Any] = set(df["ESCALA_MOEDA"].dropna().unique()) - ESCALAS.keys()
     if escalas_desconhecidas:

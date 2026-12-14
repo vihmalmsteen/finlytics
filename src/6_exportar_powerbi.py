@@ -11,14 +11,14 @@ Tabelas:
 - dim_calendario: um dia por linha, do início do primeiro ano ao fim do último ano da base.
 - fato_contas: fact_trimestral (trimestre isolado ou saldo, acumulado no ano, TTM), com a marca
   entra_no_agregado: 0 quando a controladora da empresa (referencias/grupos_economicos.csv)
-  também tem demonstrativo na mesma data, para os agregados de mercado contarem cada grupo uma vez.
+  também tem valor na mesma conta e data, para os agregados de mercado contarem cada grupo uma vez.
 - fato_indicadores: fact_indicadores.
 
 Relacionamentos esperados no modelo: as dimensões filtram as duas fatos por cnpj_cia,
 conta_padrao_id / indicador_id e data (dim_calendario[data] -> dt_fim).
 
 Uso:
-    python 5_exportar_powerbi.py
+    python src/6_exportar_powerbi.py
 """
 from pandas.core.indexes.datetimes import DatetimeIndex
 from pandas.core.series import Series
@@ -40,7 +40,7 @@ NOMES_MES: list[str] = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", 
 # Ordem de exibição no Power BI (sem ela, os nomes sairiam em ordem alfabética).
 ORDEM_DEMONSTRATIVO: dict[str, int] = {"BP": 1, "DRE": 2, "DFC": 3, "DVA": 4, "DERIVADA": 5}
 ORDEM_GRUPO_INDICADOR: dict[str, int] = {"Liquidez": 1, "Estrutura de Capital": 2, "Rentabilidade e Lucratividade": 3, "Atividade": 4,
-                                         "Múltiplos": 5, "Bancos": 6}
+                                         "Múltiplos": 5, "Bancos": 6, "Seguros": 7}
 
 # Polaridade das contas (1 = maior é melhor, -1 = menor é melhor, 0 = neutro), para colorir a
 # variação no relatório. Na DRE, custos e despesas vêm negativos, então "maior" (menos negativo)
@@ -53,6 +53,7 @@ POLARIDADE_CONTA: dict[str, int] = {
     "BP_ARRENDAMENTOS_CP": -1, "BP_ARRENDAMENTOS_LP": -1,
     "DFC_FCO": 1, "DFC_CAIXA_GERADO_OPER": 1,
     "DER_EBITDA": 1, "DER_FCL": 1, "DER_BANCO_MARGEM_FINANCEIRA": 1, "DER_BANCO_RESULTADO_ANTES_PDD": 1,
+    "DER_SEG_RECEITAS_OPERACIONAIS": 1,
     "DER_DIVIDA_BRUTA": -1, "DER_DIVIDA_BRUTA_C_ARREND": -1, "DER_DIVIDA_LIQUIDA": -1, "DER_DIVIDA_LIQUIDA_C_ARREND": -1,
 }
 
@@ -110,17 +111,22 @@ def ancestrais(grupos: pd.DataFrame, ano: int) -> dict[str, set[str]]:
     return resultado
 
 
-def marcar_agregado(fato: pd.DataFrame, grupos: pd.DataFrame) -> pd.Series:
+def marcar_agregado(fato: pd.DataFrame, grupos: pd.DataFrame, natureza: pd.Series) -> pd.Series:
     """1 se a linha entra nos agregados de mercado; 0 se uma controladora da empresa (que já a
-    consolida) tem demonstrativo na mesma data. Sem a controladora naquela data, a controlada conta."""
-    presenca: DataFrame = fato[["cnpj_cia", "dt_fim"]].drop_duplicates()
-    presentes: set[tuple[Hashable, Hashable]] = set(zip(presenca["cnpj_cia"], presenca["dt_fim"]))
-    por_ano: dict[Any, dict[str, set[str]]] = {ano: ancestrais(grupos, ano) for ano in presenca["dt_fim"].dt.year.unique()}
-    fora: set[tuple[Hashable, Hashable]] = {
-        (cnpj, data) for cnpj, data in presentes
-        if any((pai, data) in presentes for pai in por_ano[data.year].get(cnpj, ()))
+    consolida) tem valor na mesma conta e data: TTM nos fluxos, saldo nos saldos, como somam os
+    agregados. Sem a controladora naquela data, ou com ela sem aquele valor, a controlada conta: a
+    J&F só publica desde o DFP 2025 e não tem TTM em 2026, então a receita do grupo vem da JBS N.V.
+    e a dívida, da J&F (por empresa e data, o grupo inteiro sumia)."""
+    fluxo: Series = fato["conta_padrao_id"].map(natureza).eq("FLUXO")
+    com_valor: DataFrame = fato.loc[fato["vl_ttm"].where(fluxo, fato["vl_trimestre"]).notna(), ["cnpj_cia", "dt_fim", "conta_padrao_id"]]
+    presentes: set[tuple[Hashable, Hashable, Hashable]] = set(zip(com_valor["cnpj_cia"], com_valor["dt_fim"], com_valor["conta_padrao_id"]))
+    por_ano: dict[Any, dict[str, set[str]]] = {ano: ancestrais(grupos, ano) for ano in fato["dt_fim"].dt.year.unique()}
+    controladas: DataFrame = fato.loc[fato["cnpj_cia"].isin(grupos["filha"]), ["cnpj_cia", "dt_fim", "conta_padrao_id"]].drop_duplicates()
+    fora: set[tuple[Hashable, Hashable, Hashable]] = {
+        (cnpj, data, conta) for cnpj, data, conta in zip(controladas["cnpj_cia"], controladas["dt_fim"], controladas["conta_padrao_id"])
+        if any((pai, data, conta) in presentes for pai in por_ano[data.year].get(cnpj, ()))
     }
-    chave: MultiIndex = pd.MultiIndex.from_frame(fato[["cnpj_cia", "dt_fim"]])
+    chave: MultiIndex = pd.MultiIndex.from_frame(fato[["cnpj_cia", "dt_fim", "conta_padrao_id"]])
     return pd.Series((~chave.isin(list(fora))).astype(int), index=fato.index)
 
 
@@ -270,36 +276,69 @@ def dim_indicador(conn: sqlite3.Connection) -> pd.DataFrame:
 
 
 ORDEM_GRUPO_METRICA_BANCO: dict[str, int] = {"Capital": 1, "Rentabilidade": 2, "Crédito": 3, "Porte": 4, "Mercado": 5}
-# Parquet -> tabela no SQLite (gravadas por 1b_bancos_ifdata.py; fatos com prefixo fact_, como as demais).
-TABELA_ORIGEM_BANCOS: dict[str, str] = {"dim_banco": "dim_banco", "dim_metrica_banco": "dim_metrica_banco", "fato_bancos": "fact_bancos"}
-COLUNAS_BANCOS: dict[str, list[str]] = {
-    "dim_banco": ["cod_inst", "nome", "segmento", "controle", "tipo", "cnpj_lider", "cnpj_cia", "listado"],
-    "dim_metrica_banco": ["metrica_id", "grupo", "nome", "unidade", "formula", "polaridade", "ordem"],
-    "fato_bancos": ["cod_inst", "dt_fim", "metrica_id", "valor"],
+ORDEM_GRUPO_METRICA_SEGURO: dict[str, int] = {"Operação": 1, "Previdência": 2, "Capitalização": 3, "Resseguro": 4,
+                                              "Rentabilidade": 5, "Capital": 6, "Porte": 7}
+# Parquet -> tabela no SQLite (gravadas por 1b_bancos_ifdata.py e 1d_seguros_susep.py; fatos com prefixo
+# fact_, como as demais) e colunas exportadas.
+CAMADA_BANCOS: dict[str, tuple[str, list[str]]] = {
+    "dim_banco": ("dim_banco", ["cod_inst", "nome", "segmento", "controle", "tipo", "cnpj_lider", "cnpj_cia", "listado"]),
+    "dim_metrica_banco": ("dim_metrica_banco", ["metrica_id", "grupo", "nome", "unidade", "formula", "polaridade", "ordem"]),
+    "fato_bancos": ("fact_bancos", ["cod_inst", "dt_fim", "metrica_id", "valor"]),
+}
+CAMADA_SEGUROS: dict[str, tuple[str, list[str]]] = {
+    "dim_seguradora": ("dim_seguradora", ["cod_seguradora", "nome", "grupo", "mercado_principal", "ramo_principal", "ramo_seguros",
+                                          "atuacao_prev_cap", "tipo_resseguro", "cnpj", "cnpj_cia", "listado"]),
+    "dim_metrica_seguro": ("dim_metrica_seguro", ["metrica_id", "grupo", "nome", "unidade", "formula", "polaridade", "ordem"]),
+    "fato_seguros": ("fact_seguros", ["cod_seguradora", "dt_fim", "metrica_id", "valor"]),
+    "fato_seguros_ramo": ("fact_seguros_ramo", ["cod_seguradora", "dt_fim", "ramo", "premios_emitidos", "premios_ganhos",
+                                                "sinistros", "comissoes"]),
+    "fato_resseguro_ramo": ("fact_resseguro_ramo", ["cod_seguradora", "dt_fim", "ramo", "cessoes", "recuperacoes", "comissoes"]),
+    "fato_previdencia": ("fact_previdencia", ["cod_seguradora", "dt_fim", "produto", "contribuicoes", "resgates", "reservas"]),
 }
 
 
-def tabelas_bancos(conn: sqlite3.Connection) -> dict[str, pd.DataFrame]:
-    """Camada de bancos (1b_bancos_ifdata.py). Sem a coleta feita, tabelas vazias com as colunas,
-    para o Power BI atualizar sem erro."""
+def camada_propria(conn: sqlite3.Connection, camada: dict[str, tuple[str, list[str]]], ordem_grupo: dict[str, int],
+                   dim: str, dim_metrica: str, fato: str, chave: str, segmento: str, metrica_porte: str,
+                   posicao: str, posicao_segmento: str) -> dict[str, pd.DataFrame]:
+    """Tabelas de uma camada própria (bancos pelo IF.data, seguradoras pela SUSEP). Sem a coleta feita,
+    tabelas vazias com as colunas, para o Power BI atualizar sem erro. O nome é o eixo dos gráficos:
+    nomes repetidos (cooperativas homônimas) ganham o código. Posição pelo porte (metrica_porte) na
+    última data da camada, no total e no segmento, para o ranking da página "vs. pares"; quem não
+    tem o valor nessa data (parou de reportar) fica sem posição."""
     existentes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     saida: dict[str, pd.DataFrame] = {}
-    for nome, colunas in COLUNAS_BANCOS.items():
-        origem = TABELA_ORIGEM_BANCOS[nome]
+    for nome, (origem, colunas) in camada.items():
         df = pd.read_sql(f"SELECT {', '.join(colunas)} FROM {origem}", conn) if origem in existentes else pd.DataFrame(columns=colunas)
-        saida[nome] = df
-    bancos = saida["dim_banco"]
-    bancos["segmento"] = bancos["segmento"].fillna("Sem segmento")
-    # O nome é o eixo dos gráficos: nomes repetidos (cooperativas homônimas) ganham o código.
-    repetido = bancos["nome"].duplicated(keep=False)
-    bancos.loc[repetido, "nome"] = bancos.loc[repetido, "nome"] + " (" + bancos.loc[repetido, "cod_inst"] + ")"
-    saida["dim_banco"] = bancos.sort_values("nome")
-    metricas = saida["dim_metrica_banco"]
-    saida["dim_metrica_banco"] = metricas.assign(
-        ordem_grupo=metricas["grupo"].map(ORDEM_GRUPO_METRICA_BANCO).fillna(99).astype(int)).sort_values("ordem")
-    fato = saida["fato_bancos"]
-    saida["fato_bancos"] = fato.assign(dt_fim=pd.to_datetime(fato["dt_fim"]).dt.date, valor=fato["valor"].astype(float))
+        saida[nome] = df.assign(dt_fim=pd.to_datetime(df["dt_fim"]).dt.date) if "dt_fim" in df else df
+    entidades = saida[dim]
+    entidades[segmento] = entidades[segmento].fillna("Sem segmento")
+    repetido = entidades["nome"].duplicated(keep=False)
+    entidades.loc[repetido, "nome"] = entidades.loc[repetido, "nome"] + " (" + entidades.loc[repetido, chave] + ")"
+    metricas = saida[dim_metrica]
+    saida[dim_metrica] = metricas.assign(ordem_grupo=metricas["grupo"].map(ordem_grupo).fillna(99).astype(int)).sort_values("ordem")
+    valores = saida[fato] = saida[fato].assign(valor=saida[fato]["valor"].astype(float))
+    porte = valores[valores["metrica_id"] == metrica_porte]
+    recente: Series = porte[porte["dt_fim"] == porte["dt_fim"].max()].set_index(chave)["valor"]
+    grupos: Series = entidades.set_index(chave)[segmento].reindex(recente.index)
+    saida[dim] = entidades.sort_values("nome").assign(**{
+        posicao: entidades[chave].map(recente.rank(ascending=False, method="first")).astype("Int64"),
+        posicao_segmento: entidades[chave].map(recente.groupby(grupos).rank(ascending=False, method="first")).astype("Int64"),
+    })
     return saida
+
+
+def tabelas_bancos(conn: sqlite3.Connection) -> dict[str, pd.DataFrame]:
+    """Camada de bancos (1b_bancos_ifdata.py): posição pelo ativo, no sistema e no segmento."""
+    return camada_propria(conn, CAMADA_BANCOS, ORDEM_GRUPO_METRICA_BANCO, "dim_banco", "dim_metrica_banco", "fato_bancos",
+                          "cod_inst", "segmento", "ATIVO", "posicao_ativo", "posicao_ativo_segmento")
+
+
+def tabelas_seguros(conn: sqlite3.Connection) -> dict[str, pd.DataFrame]:
+    """Camada de seguros, previdência, capitalização e resseguro (1d_seguros_susep.py): posição pela receita
+    operacional (prêmios, contribuições, receitas de capitalização ou cessões), no total e no grupo de comparação."""
+    return camada_propria(conn, CAMADA_SEGUROS, ORDEM_GRUPO_METRICA_SEGURO, "dim_seguradora", "dim_metrica_seguro",
+                          "fato_seguros", "cod_seguradora", "ramo_principal", "RECEITA_OPERACIONAL",
+                          "posicao_porte", "posicao_porte_ramo")
 
 
 def dim_calendario(fato_contas: pd.DataFrame) -> pd.DataFrame:
@@ -362,10 +401,11 @@ def main() -> None:
             parse_dates=["dt_fim"],
         )
         grupos: DataFrame = carregar_grupos()
-        fato_contas["entra_no_agregado"] = marcar_agregado(fato_contas, grupos)
+        contas: DataFrame = dim_conta(conn)
+        fato_contas["entra_no_agregado"] = marcar_agregado(fato_contas, grupos, contas.set_index("conta_padrao_id")["natureza"])
         tabelas: dict[str, DataFrame] = {
             "dim_empresa": dim_empresa(conn, grupos),
-            "dim_conta": dim_conta(conn),
+            "dim_conta": contas,
             "dim_indicador": dim_indicador(conn),
             "dim_indicador_componente": pd.read_sql(
                 "SELECT * FROM dim_indicador_componente ORDER BY indicador_id, ordem", conn
@@ -374,6 +414,12 @@ def main() -> None:
         }
         tabelas["dim_subsetor"] = dim_subsetor(tabelas["dim_empresa"])
         tabelas.update(tabelas_bancos(conn))
+        tabelas.update(tabelas_seguros(conn))
+        # As camadas próprias podem ter datas antes do calendário (a da SUSEP baixa o ano anterior ao
+        # primeiro, só para o TTM): fora dele, as linhas ficariam sem trimestre nos gráficos.
+        inicio = pd.Timestamp(tabelas["dim_calendario"]["data"].min()).date()
+        for nome in ("fato_bancos", "fato_seguros", "fato_seguros_ramo", "fato_resseguro_ramo", "fato_previdencia"):
+            tabelas[nome] = tabelas[nome][tabelas[nome]["dt_fim"] >= inicio]
 
     for fato in (fato_contas, fato_indicadores):
         fato["dt_fim"] = fato["dt_fim"].dt.date
@@ -381,9 +427,11 @@ def main() -> None:
     tabelas["fato_contas"] = fato_contas
     tabelas["fato_indicadores"] = fato_indicadores
 
-    fora: Series = fato_contas.drop_duplicates(["cnpj_cia", "dt_fim"])["entra_no_agregado"].eq(0).sum()
+    por_trimestre: DataFrame = fato_contas.groupby(["cnpj_cia", "dt_fim"])["entra_no_agregado"].agg(["min", "max"])
+    fora: int = int((por_trimestre["max"] == 0).sum())
+    parcial: int = int(((por_trimestre["min"] == 0) & (por_trimestre["max"] == 1)).sum())
     print(f"Grupos econômicos: {len(grupos)} pares que consolidam; {fora} empresa-trimestres fora dos agregados "
-          f"(controladora com demonstrativo na mesma data).")
+          f"(controladora com os mesmos valores na data) e {parcial} com parte das contas fora.")
     print(f"Exportado para {PASTA_SAIDA.resolve()}:")
     for nome, linhas, megabytes in (gravar(df, nome) for nome, df in tabelas.items()):
         print(f"  {nome + '.parquet':<26} {linhas:>8} linhas  {megabytes:6.2f} MB")

@@ -1,0 +1,142 @@
+/// Prêmios, sinistros e comissões dos últimos 12 meses por seguradora, ramo e trimestre (SES da SUSEP; ramos agrupados em 1d_seguros_susep.py).
+table fato_seguros_ramo
+	lineageTag: 3e3c51db-fb9c-461c-9b21-146f0e7050a1
+
+	/// Prêmios emitidos (TTM) dos ramos e seguradoras do contexto na data de referência da seleção.
+	measure 'Prêmios Emitidos por Ramo' =
+			VAR DataRef = CALCULATE(MAX(fato_seguros_ramo[dt_fim]), ALLSELECTED(dim_seguradora), REMOVEFILTERS(fato_seguros_ramo[ramo]))
+			RETURN
+			    CALCULATE(SUM(fato_seguros_ramo[premios_emitidos]), fato_seguros_ramo[dt_fim] = DataRef)
+		formatString: #,0
+		displayFolder: Seguros
+		lineageTag: babbfa13-fcba-4cea-b8c9-92ebf249bcbb
+
+	/// Prêmios ganhos (TTM) na data de referência.
+	measure 'Prêmios Ganhos por Ramo' =
+			VAR DataRef = CALCULATE(MAX(fato_seguros_ramo[dt_fim]), ALLSELECTED(dim_seguradora), REMOVEFILTERS(fato_seguros_ramo[ramo]))
+			RETURN
+			    CALCULATE(SUM(fato_seguros_ramo[premios_ganhos]), fato_seguros_ramo[dt_fim] = DataRef)
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: beeb34b0-d35d-42a5-ab6c-4c384d37c171
+
+	/// Sinistros ocorridos (TTM) na data de referência.
+	measure 'Sinistros por Ramo' =
+			VAR DataRef = CALCULATE(MAX(fato_seguros_ramo[dt_fim]), ALLSELECTED(dim_seguradora), REMOVEFILTERS(fato_seguros_ramo[ramo]))
+			RETURN
+			    CALCULATE(SUM(fato_seguros_ramo[sinistros]), fato_seguros_ramo[dt_fim] = DataRef)
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: f8c8b202-87da-4a12-baae-ffbd4ce2dbbf
+
+	/// Despesas de comercialização (TTM) na data de referência.
+	measure 'Comissões por Ramo' =
+			VAR DataRef = CALCULATE(MAX(fato_seguros_ramo[dt_fim]), ALLSELECTED(dim_seguradora), REMOVEFILTERS(fato_seguros_ramo[ramo]))
+			RETURN
+			    CALCULATE(SUM(fato_seguros_ramo[comissoes]), fato_seguros_ramo[dt_fim] = DataRef)
+		formatString: #,0
+		isHidden
+		displayFolder: Seguros
+		lineageTag: 4b64fa03-4772-4caf-92ff-bf317199d211
+
+	/// Prêmios emitidos (TTM) em bilhões de reais.
+	measure 'Prêmios por Ramo (R$ bi)' = DIVIDE([Prêmios Emitidos por Ramo], 1e9)
+		formatString: #,0.0
+		displayFolder: Seguros
+		lineageTag: 763a8574-640f-4f0a-a1c3-a172bfa7cba3
+
+	/// Prêmios emitidos do ramo sobre os de todos os ramos, para as seguradoras do contexto.
+	measure 'Participação do Ramo' = DIVIDE([Prêmios Emitidos por Ramo], CALCULATE([Prêmios Emitidos por Ramo], REMOVEFILTERS(fato_seguros_ramo[ramo])))
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: a8fff488-13e8-4a02-b000-c593eaaf5787
+
+	/// Sinistros somados sobre prêmios ganhos somados (ponderada pelo tamanho): a do mercado ou do ramo, não a da seguradora típica.
+	measure 'Sinistralidade Agregada' = DIVIDE([Sinistros por Ramo], [Prêmios Ganhos por Ramo])
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 6f0e516a-3c97-4e02-ba69-82cba945bf36
+
+	/// Despesas de comercialização somadas sobre prêmios ganhos somados (ponderado pelo tamanho).
+	measure 'Comissionamento Agregado' = DIVIDE([Comissões por Ramo], [Prêmios Ganhos por Ramo])
+		formatString: 0.0%
+		displayFolder: Seguros
+		lineageTag: 41c51ee6-d8f5-4a40-8fce-7e1045bff44d
+
+	column cod_seguradora
+		dataType: string
+		isHidden
+		lineageTag: 2a839424-98ac-46fe-8b4f-b2b6ecf42efa
+		summarizeBy: none
+		sourceColumn: cod_seguradora
+
+		annotation SummarizationSetBy = Automatic
+
+	column dt_fim
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: 44d9ce55-6c6e-4c8e-bb21-fcea8bc80903
+		summarizeBy: none
+		sourceColumn: dt_fim
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column ramo
+		dataType: string
+		lineageTag: ea3d4b93-59b4-4371-a246-27b2e234b1a9
+		summarizeBy: none
+		sourceColumn: ramo
+
+		annotation SummarizationSetBy = Automatic
+
+	column premios_emitidos
+		dataType: double
+		isHidden
+		lineageTag: 6cd1dfad-6bc8-4c28-b0a3-4b0b11610da2
+		summarizeBy: sum
+		sourceColumn: premios_emitidos
+
+		annotation SummarizationSetBy = Automatic
+
+	column premios_ganhos
+		dataType: double
+		isHidden
+		lineageTag: ab7ffbfc-3d6d-41b7-a531-40a2c2155dee
+		summarizeBy: sum
+		sourceColumn: premios_ganhos
+
+		annotation SummarizationSetBy = Automatic
+
+	column sinistros
+		dataType: double
+		isHidden
+		lineageTag: f48bfa09-7bcc-4147-926a-e9afeef1c5ac
+		summarizeBy: sum
+		sourceColumn: sinistros
+
+		annotation SummarizationSetBy = Automatic
+
+	column comissoes
+		dataType: double
+		isHidden
+		lineageTag: c46c1e05-5a3c-4444-afa6-474a43cee0d5
+		summarizeBy: sum
+		sourceColumn: comissoes
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fato_seguros_ramo = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "fato_seguros_ramo.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+
