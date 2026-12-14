@@ -148,5 +148,65 @@
       ]
     },
     "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "3eb7d3b92363a5a716cc",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_calendario"
+              }
+            },
+            "Property": "trimestre_rotulo"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "2703ede85c5d0334485b",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Valor Banco em Foco"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "9ce1bfb2a4a109af4c75",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Mediana do Segmento em Foco (bancos)"
+          }
+        },
+        "type": "Advanced"
+      },
+      {
+        "name": "c5215c3a3e9ee44f252d",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "fato_bancos"
+              }
+            },
+            "Property": "Mediana do Sistema em Foco (bancos)"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
   }
 }

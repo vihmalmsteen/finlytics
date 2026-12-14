@@ -8,3 +8,5 @@ __pycache__/
 powerbi/dados/
 **/.pbi/localSettings.json
 **/.pbi/cache.abf
+# others
+*.export.txt
