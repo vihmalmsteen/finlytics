@@ -1,3 +1,5 @@
+from typing import LiteralString
+from typing import Any
 import re
 import sqlite3
 import unicodedata
@@ -54,6 +56,7 @@ CREATE TABLE IF NOT EXISTS map_conta_descricao (
 DDL_DERIVADAS = """
 DROP TABLE IF EXISTS fact_demonstrativos_padrao;
 DROP TABLE IF EXISTS contas_livres_classificadas;
+DROP TABLE IF EXISTS contas_banco_classificadas;
 DROP TABLE IF EXISTS plano_contas_documento;
 
 -- Plano de contas de cada documento. Bancos e seguradoras usam os mesmos códigos com outro
@@ -88,6 +91,29 @@ CREATE TABLE contas_livres_classificadas (
     PRIMARY KEY (tipo_doc, cnpj_cia, dt_refer, dt_ini_exerc, dt_fim_exerc, demonstrativo, cd_conta)
 );
 
+-- Contas dos documentos de bancos casadas com SEED_REGRAS_BANCO (trilha de auditoria). Uma linha
+-- pode aparecer duas vezes: na conta da sua regra e, com fator −1, recortada da conta da
+-- linha-mãe (regra_id terminado em _RECORTE).
+CREATE TABLE contas_banco_classificadas (
+    tipo_doc          TEXT NOT NULL,
+    plano_contas      TEXT NOT NULL,
+    cnpj_cia          TEXT NOT NULL,
+    denom_cia         TEXT,
+    cd_cvm            TEXT,
+    dt_refer          TEXT NOT NULL,
+    dt_ini_exerc      TEXT NOT NULL,
+    dt_fim_exerc      TEXT NOT NULL,
+    versao            INTEGER NOT NULL,
+    demonstrativo     TEXT NOT NULL,
+    cd_conta          TEXT NOT NULL,
+    ds_conta          TEXT,
+    vl_ajustado       REAL NOT NULL,
+    regra_id          TEXT NOT NULL,
+    conta_padrao_id   TEXT NOT NULL,
+    fator_multiplicacao REAL NOT NULL,
+    PRIMARY KEY (tipo_doc, cnpj_cia, dt_refer, dt_ini_exerc, dt_fim_exerc, demonstrativo, cd_conta, conta_padrao_id)
+);
+
 CREATE TABLE fact_demonstrativos_padrao (
     tipo_doc          TEXT NOT NULL,              -- 'ITR' | 'DFP'
     plano_contas      TEXT NOT NULL,              -- ver plano_contas_documento
@@ -113,7 +139,7 @@ CREATE TABLE fact_demonstrativos_padrao (
 # então as linhas somam como na DRE (Lucro Bruto = Receita + Custos). Nos índices que usam
 # custo ou despesa como base (ex.: prazo médio de estocagem), usar o valor absoluto.
 # O mesmo vale para CapEx (saída de caixa, negativo) e D&A da DVA (retenção, negativo).
-SEED_CONTAS_PADRAO = [
+SEED_CONTAS_PADRAO: list[tuple[str, str, str, str, int, float]] = [
     # BP: Ativo
     ("BP_ATIVO_TOTAL",             "BP",  "Ativo",              "Ativo Total",                         10, 1.0),
     ("BP_ATIVO_CIRCULANTE",        "BP",  "Ativo",              "Ativo Circulante",                    20, 1.0),
@@ -156,6 +182,7 @@ SEED_CONTAS_PADRAO = [
     ("DRE_IR_CSLL",                "DRE", "Resultado",          "IR e CSLL",                          130, 1.0),
     ("DRE_LUCRO_LIQUIDO",          "DRE", "Resultado",          "Lucro Líquido Consolidado",          140, 1.0),
     ("DRE_LUCRO_LIQ_CONTROLADORA", "DRE", "Resultado",          "Lucro Líquido da Controladora",      150, 1.0),
+    ("DRE_LUCRO_LIQ_NAO_CONTROLADORES", "DRE", "Resultado",     "Lucro Líquido de Não Controladores", 160, 1.0),
     # DFC
     ("DFC_FCO",                    "DFC", "Fluxo Caixa",        "Fluxo de Caixa Operacional",          10, 1.0),
     ("DFC_CAIXA_GERADO_OPER",      "DFC", "Fluxo Caixa",        "Caixa Gerado nas Operações",          20, 1.0),
@@ -164,15 +191,30 @@ SEED_CONTAS_PADRAO = [
     ("DFC_FCI",                    "DFC", "Fluxo Caixa",        "Fluxo de Caixa Investimento",         50, 1.0),
     ("DFC_CAPEX",                  "DFC", "Fluxo Caixa",        "CapEx (Imobilizado e Intangível)",    55, 1.0),
     ("DFC_FCF",                    "DFC", "Fluxo Caixa",        "Fluxo de Caixa Financiamento",        60, 1.0),
+    ("DFC_DIVIDENDOS_PAGOS",       "DFC", "Fluxo Caixa",        "Dividendos e JCP Pagos",              62, 1.0),
     ("DFC_VARIACAO_CAIXA",         "DFC", "Fluxo Caixa",        "Aumento (Redução) de Caixa",          70, 1.0),
     # DVA
     ("DVA_DEPREC_AMORT",           "DVA", "Valor Adicionado",   "Depreciação, Amortização e Exaustão", 10, 1.0),
+    # Bancos (plano BANCO, ver SEED_REGRAS_BANCO). Ativo, passivo, PL, LAIR, IR e lucro usam as
+    # contas acima; estas só existem no plano dos bancos. Saldos começam com BP_ (os scripts
+    # seguintes reconhecem saldo pelo prefixo).
+    ("BP_BANCO_CARTEIRA_CREDITO",  "BP",  "Ativo",              "Carteira de Crédito (bruta)",        112, 1.0),
+    ("BP_BANCO_PROVISAO_CREDITO",  "BP",  "Ativo",              "Provisão para Perdas com Crédito",   114, 1.0),
+    ("BP_BANCO_DEPOSITOS",         "BP",  "Passivo",            "Depósitos",                          176, 1.0),
+    ("DRE_BANCO_RECEITA_INTERMEDIACAO", "DRE", "Resultado",     "Receitas da Intermediação Financeira", 11, 1.0),
+    ("DRE_BANCO_DESPESA_INTERMEDIACAO", "DRE", "Resultado",     "Despesas da Intermediação Financeira", 12, 1.0),
+    ("DRE_BANCO_PDD",              "DRE", "Resultado",          "Perdas com Crédito (PDD)",            13, 1.0),
+    ("DRE_BANCO_RECEITA_SERVICOS", "DRE", "Resultado",          "Receitas de Serviços e Tarifas",      14, 1.0),
+    ("DRE_BANCO_RESULTADO_SEGUROS", "DRE", "Resultado",         "Resultado de Seguros e Previdência",  15, 1.0),
+    ("DRE_BANCO_DESP_PESSOAL",     "DRE", "Resultado",          "Despesas de Pessoal",                 16, 1.0),
+    ("DRE_BANCO_DESP_ADMINISTRATIVAS", "DRE", "Resultado",      "Despesas Administrativas",            17, 1.0),
+    ("DRE_BANCO_DESP_TRIBUTARIAS", "DRE", "Resultado",          "Despesas Tributárias",                18, 1.0),
 ]
 
 
 # Regras globais (cnpj_cia = None) do plano de contas geral da CVM, conferidas nos dados:
 # todas são contas fixas (ST_CONTA_FIXA = 'S') com a mesma descrição em ~100% dos documentos.
-SEED_MAPEAMENTO = [
+SEED_MAPEAMENTO: list[tuple[None, str, str, str, float, int]] = [
     (None, "BPA",    "1",       "BP_ATIVO_TOTAL",             1.0, 100),
     (None, "BPA",    "1.01",    "BP_ATIVO_CIRCULANTE",        1.0, 100),
     (None, "BPA",    "1.01.01", "BP_CAIXA_EQUIV",             1.0, 100),
@@ -221,6 +263,7 @@ SEED_MAPEAMENTO = [
     (None, "DRE",    "3.08",    "DRE_IR_CSLL",                1.0, 100),
     (None, "DRE",    "3.11",    "DRE_LUCRO_LIQUIDO",          1.0, 100),
     (None, "DRE",    "3.11.01", "DRE_LUCRO_LIQ_CONTROLADORA", 1.0, 100),
+    (None, "DRE",    "3.11.02", "DRE_LUCRO_LIQ_NAO_CONTROLADORES", 1.0, 100),
     (None, "DFC_MI", "6.01",    "DFC_FCO",                    1.0, 100),
     (None, "DFC_MI", "6.01.01", "DFC_CAIXA_GERADO_OPER",      1.0, 100),
     (None, "DFC_MI", "6.01.02", "DFC_VARIACAO_ATIVOS_PASSIVOS", 1.0, 100),
@@ -241,44 +284,173 @@ SEED_MAPEAMENTO = [
 
 # Regras por descrição, conferidas nos dados (descrições casadas e excluídas, sinal, cobertura).
 # As regex rodam sobre a descrição normalizada: minúsculas, sem acentos, espaços simples.
-CAPEX_INCLUIR = r"imobilizad|intangive|propriedades? (?:para|de) investimento|ativos? biologic|ativo fixo"
+# Concessionárias (energia, saneamento) investem via ativo contratual / ativo da concessão.
+CAPEX_INCLUIR = (r"imobilizad|intangive|propriedades? (?:para|de) investimento|ativos? biologic|ativo fixo"
+                 r"|ativos? (?:contratua|de contrato|da concessao)|custo de obra")
 CAPEX_EXCLUIR = r"vend|alienac|baixa|recebid|recebiment|resgate|dividend|ganho|reembols|indeniza|sinistro"
 ARRENDAMENTO_INCLUIR = r"arrendamento|direitos? de uso|ifrs ?16|cpc ?06|leasing"
+# Dividendos e JCP pagos aos acionistas da controladora, no fluxo de financiamento. Ficam de fora os
+# recebidos, os propostos ou declarados e as conversões (sem saída de caixa) e os pagos a não
+# controladores (o payout é sobre o lucro da controladora). "Proventos" = dividendos + JCP (B3).
+DIVIDENDOS_INCLUIR = (r"dividend|capital proprio|\bjs?cp\b|juros s/ ?(?:o )?cap|proventos"
+                      r"|remuneracao (?:paga )?aos acionistas|distribuicao de lucros")
+DIVIDENDOS_EXCLUIR = r"receb|^dividendos? (?:propostos|declarados)|a pagar|conversao|nao[ -]controlador|minoritari"
 
-SEED_REGRAS_DESCRICAO = [
+SEED_REGRAS_DESCRICAO: list[tuple[str, str, str, str, str, str, float] | tuple[str, str, str, str, None, str, float]] = [
     # (regra_id, demonstrativo, cd_conta_pai, regex_incluir, regex_excluir, conta_padrao_id, fator)
     ("ARRENDAMENTO_CP", "BPP",    "2.01.05", ARRENDAMENTO_INCLUIR, None,          "BP_ARRENDAMENTOS_CP", 1.0),
     ("ARRENDAMENTO_LP", "BPP",    "2.02.02", ARRENDAMENTO_INCLUIR, None,          "BP_ARRENDAMENTOS_LP", 1.0),
     ("CAPEX_DFC_MD",    "DFC_MD", "6.02",    CAPEX_INCLUIR,        CAPEX_EXCLUIR, "DFC_CAPEX",           1.0),
     ("CAPEX_DFC_MI",    "DFC_MI", "6.02",    CAPEX_INCLUIR,        CAPEX_EXCLUIR, "DFC_CAPEX",           1.0),
     ("CAMBIAL_DESP_FIN", "DRE",   "3.06.02", r"cambia",            None,          "DRE_DESPESAS_FIN_EX_CAMBIAL", -1.0),
+    ("DIVIDENDOS_DFC_MD", "DFC_MD", "6.03",  DIVIDENDOS_INCLUIR,   DIVIDENDOS_EXCLUIR, "DFC_DIVIDENDOS_PAGOS", 1.0),
+    ("DIVIDENDOS_DFC_MI", "DFC_MI", "6.03",  DIVIDENDOS_INCLUIR,   DIVIDENDOS_EXCLUIR, "DFC_DIVIDENDOS_PAGOS", 1.0),
+]
+
+# Planos de contas em que cada regra por descrição vale (padrão: só o geral). Dividendos pagos
+# também valem nos bancos: a linha fica no fluxo de financiamento nos dois planos.
+PLANOS_REGRA_DESCRICAO: dict[str, set[str]] = {
+    "DIVIDENDOS_DFC_MD": {"GERAL", "BANCO"},
+    "DIVIDENDOS_DFC_MI": {"GERAL", "BANCO"},
+}
+
+
+# Plano dos bancos (BANCO). Convivem três variantes do modelo de instituição financeira da CVM
+# (ex.: PL em 2.05, 2.07 ou 2.08; lucro em 3.09, 3.11 ou 3.13), e cada banco preenche as linhas a
+# seu modo: o Itaú põe serviços dentro de 3.01 e a PDD em 3.02; Bradesco e BB, a PDD em 3.04.01; o
+# Santander, dentro das despesas administrativas (3.04.04.05). Por isso o mapeamento é pela
+# descrição, em qualquer conta (fixa ou livre), restrito aos níveis de cada regra (nível 2 =
+# '3.01', 3 = '3.04.01'). A primeira regra que casa com a linha vence: as específicas vêm antes.
+# pai: conta padronizada que a linha-mãe precisa ter (ex.: lucro da controladora só como filha
+# do lucro líquido, e não do lucro antes das participações).
+# recorta: a linha tira de si as descendentes casadas por outras regras (a PDD que o Itaú lança
+# nas despesas da intermediação sai delas e vai para a PDD), para os conceitos não se sobreporem.
+PDD_INCLUIR = (r"perdas?\)? (?:de credito )?esperadas?|provisao para (?:perdas?|creditos?)|liq(?:uidacao|\.)? duvidosa"
+               r"|perdas com (?:ativos financeiros|creditos|operacoes de credito)"
+               r"|(?:reducao )?ao valor recuperavel de ativos financeiros|impairment (?:em|de|sobre) ativos financeiros")
+SEED_REGRAS_BANCO: list[tuple[str, str, str, str | None, str, int, int, str | None, bool]] = [
+    # (regra_id, demonstrativo, regex_incluir, regex_excluir, conta_padrao_id, nível mín., nível máx., pai, recorta)
+    ("BANCO_ATIVO_TOTAL",          "BPA", r"^ativo total$", None, "BP_ATIVO_TOTAL", 1, 1, None, False),
+    ("BANCO_PROVISAO_CREDITO",     "BPA", r"^\(-\) ?provis|provisao para (?:perdas?|creditos?|devedores)"
+                                          r"|perdas? (?:de credito )?esperadas?|liquidacao duvidosa",
+                                          None, "BP_BANCO_PROVISAO_CREDITO", 3, 5, None, False),
+    ("BANCO_CARTEIRA_CREDITO",     "BPA", r"^operacoes de credito|^emprestimos e adiantamentos a clientes|^carteira de credito",
+                                          r"provis|rendas?\b|receitas?", "BP_BANCO_CARTEIRA_CREDITO", 3, 4, None, True),
+    ("BANCO_PASSIVO_TOTAL",        "BPP", r"^passivo total$", None, "BP_PASSIVO_TOTAL", 1, 1, None, False),
+    ("BANCO_PL_NAO_CONTROLADORES", "BPP", r"participacao dos (?:acionistas )?nao controladores"
+                                          r"|atribuido aos (?:socios )?nao controladores",
+                                          None, "BP_PL_NAO_CONTROLADORES", 3, 3, "BP_PATRIMONIO_LIQUIDO", False),
+    ("BANCO_PL",                   "BPP", r"^patrimonio liquido(?: consolidado)?$", None, "BP_PATRIMONIO_LIQUIDO", 2, 2, None, False),
+    ("BANCO_DEPOSITOS",            "BPP", r"^depositos(?: totais| de clientes)?$|^passivos com clientes$", None, "BP_BANCO_DEPOSITOS", 3, 3, None, False),
+    ("BANCO_PDD",                  "DRE", PDD_INCLUIR, r"judicia|contingenc|trabalhist|tribut|fisca",
+                                          "DRE_BANCO_PDD", 3, 5, None, False),
+    ("BANCO_SERVICOS",             "DRE", r"prestacao de servicos|tarifas|comissoes", r"^despesas?|^\(-\)",
+                                          "DRE_BANCO_RECEITA_SERVICOS", 3, 4, None, False),
+    ("BANCO_SEGUROS",              "DRE", r"seguros?\b|previdencia|sinistros?|capitalizacao", None,
+                                          "DRE_BANCO_RESULTADO_SEGUROS", 3, 3, None, False),
+    ("BANCO_LUCRO_CONTROLADORA",   "DRE", r"atribuido a(?:os)? socios da (?:empresa )?controladora", None,
+                                          "DRE_LUCRO_LIQ_CONTROLADORA", 3, 3, "DRE_LUCRO_LIQUIDO", False),
+    ("BANCO_LUCRO_NAO_CONTROLADORES", "DRE", r"atribuido a(?:os)? socios nao controladores", None,
+                                          "DRE_LUCRO_LIQ_NAO_CONTROLADORES", 3, 3, "DRE_LUCRO_LIQUIDO", False),
+    ("BANCO_RECEITA_INTERMEDIACAO", "DRE", r"^receitas? d[ae] intermediacao financeira$", None,
+                                          "DRE_BANCO_RECEITA_INTERMEDIACAO", 2, 2, None, True),
+    ("BANCO_DESPESA_INTERMEDIACAO", "DRE", r"^despesas? d[ae] intermediacao financeira$", None,
+                                          "DRE_BANCO_DESPESA_INTERMEDIACAO", 2, 2, None, True),
+    ("BANCO_DESP_PESSOAL",         "DRE", r"^despesas? (?:com|de) pessoal$", None, "DRE_BANCO_DESP_PESSOAL", 3, 3, None, True),
+    ("BANCO_DESP_ADMINISTRATIVAS", "DRE", r"^(?:outras )?despesas (?:de )?administrativas$", None,
+                                          "DRE_BANCO_DESP_ADMINISTRATIVAS", 3, 3, None, True),
+    ("BANCO_DESP_TRIBUTARIAS",     "DRE", r"^despesas tributarias$", None, "DRE_BANCO_DESP_TRIBUTARIAS", 3, 3, None, True),
+    ("BANCO_EQUIVALENCIA",         "DRE", r"equivalencia patrimonial", None, "DRE_EQUIVALENCIA_PATRIM", 3, 3, None, False),
+    ("BANCO_LAIR",                 "DRE", r"^resultado antes (?:dos tributos sobre o lucro|tributacao/participacoes)$", None,
+                                          "DRE_LAIR", 2, 2, None, False),
+    ("BANCO_IR_CSLL",              "DRE", r"^(?:imposto de renda e contribuicao social sobre o lucro"
+                                          r"|provisao para ir e contribuicao social|ir diferido)$", None, "DRE_IR_CSLL", 2, 2, None, False),
+    ("BANCO_LUCRO_LIQUIDO",        "DRE", r"^lucro ?(?:ou|/) ?prejuizo (?:liquido )?(?:consolidado )?do periodo$", None,
+                                          "DRE_LUCRO_LIQUIDO", 2, 2, None, False),
+]
+
+# Contas dos bancos cuja presença é medida nos documentos do plano BANCO (o resto sai em todos).
+COBERTURAS_BANCO: list[tuple[str, str]] = [
+    ("Patrimônio Líquido", "BP_PATRIMONIO_LIQUIDO"),
+    ("Lucro Líquido", "DRE_LUCRO_LIQUIDO"),
+    ("LAIR", "DRE_LAIR"),
+    ("Receitas da Intermediação", "DRE_BANCO_RECEITA_INTERMEDIACAO"),
+    ("Perdas com Crédito (PDD)", "DRE_BANCO_PDD"),
+    ("Receitas de Serviços", "DRE_BANCO_RECEITA_SERVICOS"),
+    ("Despesas de Pessoal", "DRE_BANCO_DESP_PESSOAL"),
+    ("Despesas Administrativas", "DRE_BANCO_DESP_ADMINISTRATIVAS"),
+    ("Carteira de Crédito", "BP_BANCO_CARTEIRA_CREDITO"),
+    ("Depósitos", "BP_BANCO_DEPOSITOS"),
+    ("Dividendos e JCP pagos (DFC)", "DFC_DIVIDENDOS_PAGOS"),
 ]
 
 
 # Identidades contábeis conferidas a cada execução: (nome, total, parcelas). Uma queda na taxa
 # de acerto costuma indicar mapeamento errado ou exceção por empresa mal cadastrada.
-CHECAGENS = [
-    ("Ativo = AC + ANC",               "BP_ATIVO_TOTAL",    ["BP_ATIVO_CIRCULANTE", "BP_ATIVO_NAO_CIRCULANTE"]),
-    ("Ativo = Passivo Total",          "BP_ATIVO_TOTAL",    ["BP_PASSIVO_TOTAL"]),
+CHECAGENS: list[tuple[str, str, list[str], str]] = [
+    # (nome, total, parcelas, plano de contas dos documentos checados)
+    ("Ativo = AC + ANC",               "BP_ATIVO_TOTAL",    ["BP_ATIVO_CIRCULANTE", "BP_ATIVO_NAO_CIRCULANTE"], "GERAL"),
+    ("Ativo = Passivo Total",          "BP_ATIVO_TOTAL",    ["BP_PASSIVO_TOTAL"], "GERAL"),
     ("Passivo Total = PC + PNC + PL",  "BP_PASSIVO_TOTAL",  ["BP_PASSIVO_CIRCULANTE", "BP_PASSIVO_NAO_CIRCULANTE",
-                                                             "BP_PATRIMONIO_LIQUIDO"]),
-    ("Lucro Bruto = Receita + Custos", "DRE_LUCRO_BRUTO",   ["DRE_RECEITA_LIQUIDA", "DRE_CUSTOS"]),
-    ("EBIT = LB + Desp./Rec. Oper.",   "DRE_EBIT",          ["DRE_LUCRO_BRUTO", "DRE_DESP_REC_OPERACIONAIS"]),
-    ("LAIR = EBIT + Res. Financeiro",  "DRE_LAIR",          ["DRE_EBIT", "DRE_RESULTADO_FIN"]),
-    ("Res. Fin. = Receitas + Despesas", "DRE_RESULTADO_FIN", ["DRE_RECEITAS_FIN", "DRE_DESPESAS_FIN"]),
+                                                             "BP_PATRIMONIO_LIQUIDO"], "GERAL"),
+    ("Lucro Bruto = Receita + Custos", "DRE_LUCRO_BRUTO",   ["DRE_RECEITA_LIQUIDA", "DRE_CUSTOS"], "GERAL"),
+    ("EBIT = LB + Desp./Rec. Oper.",   "DRE_EBIT",          ["DRE_LUCRO_BRUTO", "DRE_DESP_REC_OPERACIONAIS"], "GERAL"),
+    ("LAIR = EBIT + Res. Financeiro",  "DRE_LAIR",          ["DRE_EBIT", "DRE_RESULTADO_FIN"], "GERAL"),
+    ("Res. Fin. = Receitas + Despesas", "DRE_RESULTADO_FIN", ["DRE_RECEITAS_FIN", "DRE_DESPESAS_FIN"], "GERAL"),
     ("FCO = Gerado + Variações + Outros", "DFC_FCO",        ["DFC_CAIXA_GERADO_OPER", "DFC_VARIACAO_ATIVOS_PASSIVOS",
-                                                             "DFC_OUTROS_OPER"]),
+                                                             "DFC_OUTROS_OPER"], "GERAL"),
+    ("Lucro = Controladora + Não Contr.", "DRE_LUCRO_LIQUIDO", ["DRE_LUCRO_LIQ_CONTROLADORA",
+                                                             "DRE_LUCRO_LIQ_NAO_CONTROLADORES"], "GERAL"),
+    ("Bancos: Ativo = Passivo Total",  "BP_ATIVO_TOTAL",    ["BP_PASSIVO_TOTAL"], "BANCO"),
+    ("Bancos: Lucro = Contr. + Não Contr.", "DRE_LUCRO_LIQUIDO", ["DRE_LUCRO_LIQ_CONTROLADORA",
+                                                             "DRE_LUCRO_LIQ_NAO_CONTROLADORES"], "BANCO"),
 ]
+
+# Muitas empresas sem minoritários deixam 3.11.01 (atribuído aos controladores) vazia ou zerada e
+# preenchem só 3.11; algumas alternam entre trimestres, o que também distorce os trimestres por
+# diferença. Nesses documentos o lucro da controladora vira 3.11 − 3.11.02. A linha preenchida
+# assim fica com qtd_contas_origem = 0, para ser identificável.
+SQL_LUCRO_CONTROLADORA_FALTANTE = """
+INSERT INTO fact_demonstrativos_padrao (
+    tipo_doc, plano_contas, cnpj_cia, denom_cia, cd_cvm, dt_refer, dt_ini_exerc, dt_fim_exerc,
+    versao, demonstrativo_padrao, conta_padrao_id, nome_exibicao, ordem_exibicao, vl_padrao,
+    qtd_contas_origem
+)
+SELECT
+    ll.tipo_doc, ll.plano_contas, ll.cnpj_cia, ll.denom_cia, ll.cd_cvm, ll.dt_refer,
+    ll.dt_ini_exerc, ll.dt_fim_exerc, ll.versao, ll.demonstrativo_padrao,
+    d.conta_padrao_id, d.nome_exibicao, d.ordem_exibicao,
+    ll.vl_padrao - COALESCE(nc.vl_padrao, 0),
+    0
+FROM fact_demonstrativos_padrao ll
+JOIN dim_conta_padrao d
+  ON d.conta_padrao_id = 'DRE_LUCRO_LIQ_CONTROLADORA'
+LEFT JOIN fact_demonstrativos_padrao lc
+  ON lc.tipo_doc = ll.tipo_doc AND lc.cnpj_cia = ll.cnpj_cia AND lc.dt_refer = ll.dt_refer
+ AND lc.dt_ini_exerc = ll.dt_ini_exerc AND lc.dt_fim_exerc = ll.dt_fim_exerc
+ AND lc.conta_padrao_id = 'DRE_LUCRO_LIQ_CONTROLADORA'
+LEFT JOIN fact_demonstrativos_padrao nc
+  ON nc.tipo_doc = ll.tipo_doc AND nc.cnpj_cia = ll.cnpj_cia AND nc.dt_refer = ll.dt_refer
+ AND nc.dt_ini_exerc = ll.dt_ini_exerc AND nc.dt_fim_exerc = ll.dt_fim_exerc
+ AND nc.conta_padrao_id = 'DRE_LUCRO_LIQ_NAO_CONTROLADORES'
+WHERE ll.conta_padrao_id = 'DRE_LUCRO_LIQUIDO'
+  AND ll.vl_padrao <> 0
+  AND COALESCE(lc.vl_padrao, 0) = 0
+ON CONFLICT (tipo_doc, cnpj_cia, dt_refer, dt_ini_exerc, dt_fim_exerc, conta_padrao_id) DO UPDATE SET
+    vl_padrao = excluded.vl_padrao,
+    qtd_contas_origem = 0;
+"""
 
 # Contas que não vêm de código fixo em todo documento: (nome, conta medida, conta que define o
 # universo de documentos). Mostra em que fração dos documentos a conta foi encontrada.
-COBERTURAS = [
+COBERTURAS: list[tuple[str, str, str]] = [
     ("CapEx (DFC, por descrição)", "DFC_CAPEX",        "DFC_FCI"),
+    ("Dividendos e JCP pagos (DFC)", "DFC_DIVIDENDOS_PAGOS", "DFC_FCF"),
     ("D&A (DVA 7.04.01)",          "DVA_DEPREC_AMORT", "DRE_EBIT"),
 ]
 
 # Colunas que as regras por código e por descrição entregam à etapa final da padronização.
-COLUNAS_CANDIDATO = [
+COLUNAS_CANDIDATO: list[str] = [
     "tipo_doc", "plano_contas", "cnpj_cia", "denom_cia", "cd_cvm", "dt_refer",
     "dt_ini_exerc", "dt_fim_exerc", "versao", "demonstrativo", "cd_conta", "vl_ajustado",
 ]
@@ -288,7 +460,7 @@ def normalizar(texto: str | None) -> str:
     """Minúsculas, sem acentos e com espaços simples: base das regras por descrição."""
     if not texto:
         return ""
-    sem_acento = "".join(ch for ch in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(ch))
+    sem_acento: str = "".join(ch for ch in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(ch))
     return " ".join(sem_acento.lower().split())
 
 
@@ -318,24 +490,25 @@ def sql_ultima_versao(tabela_origem: str) -> str:
     )"""
 
 
-def gerar_sql_checagem(total: str, parcelas: list[str]) -> str:
+def gerar_sql_checagem(total: str, parcelas: list[str], plano: str) -> str:
     """Conta os períodos checados e quantos não fecham (tolerância: R$ 5 mil ou 0,5% do total).
 
     Entram os períodos com o total e ao menos uma parcela; parcela ausente conta como zero.
     Assim a DFC pelo método direto, que não tem as subcontas de 6.01 mapeadas, fica de fora.
     """
-    contas = [total] + parcelas
-    colunas = ",\n            ".join(
+    contas: list[str] = [total] + parcelas
+    colunas: str = ",\n            ".join(
         f"SUM(CASE WHEN conta_padrao_id = '{c}' THEN vl_padrao END) AS c{i}" for i, c in enumerate(contas)
     )
-    soma_parcelas = " + ".join(f"COALESCE(c{i}, 0)" for i in range(1, len(contas)))
-    alguma_parcela = " OR ".join(f"c{i} IS NOT NULL" for i in range(1, len(contas)))
+    soma_parcelas: str = " + ".join(f"COALESCE(c{i}, 0)" for i in range(1, len(contas)))
+    alguma_parcela: str = " OR ".join(f"c{i} IS NOT NULL" for i in range(1, len(contas)))
     return f"""
     WITH periodos AS (
         SELECT
             {colunas}
         FROM fact_demonstrativos_padrao
         WHERE conta_padrao_id IN ({", ".join(f"'{c}'" for c in contas)})
+          AND plano_contas = '{plano}'
         GROUP BY tipo_doc, cnpj_cia, dt_refer, dt_ini_exerc, dt_fim_exerc
     )
     SELECT
@@ -393,12 +566,14 @@ def gerar_sql_plano_contas(tabela_origem: str) -> str:
 
 
 def classificar_contas_livres(conn: sqlite3.Connection, tabela_origem: str) -> None:
-    """Aplica map_conta_descricao às contas livres do plano geral e grava contas_livres_classificadas.
+    """Aplica map_conta_descricao às contas livres e grava contas_livres_classificadas.
+
+    Cada regra vale nos planos de PLANOS_REGRA_DESCRICAO (padrão: só o geral).
 
     Roda em Python porque a regra é uma regex sobre a descrição normalizada. Se uma conta e uma
     subconta dela casam com a mesma regra, só a mais rasa entra (a subconta já está somada nela).
     """
-    regras = conn.execute(
+    regras: list[Any] = conn.execute(
         """
         SELECT regra_id, demonstrativo, cd_conta_pai, regex_incluir, regex_excluir,
                conta_padrao_id, fator_multiplicacao
@@ -409,8 +584,8 @@ def classificar_contas_livres(conn: sqlite3.Connection, tabela_origem: str) -> N
     if not regras:
         return
 
-    filtro = " OR ".join("(d.demonstrativo = ? AND d.cd_conta LIKE ? || '.%')" for _ in regras)
-    linhas = conn.execute(
+    filtro: LiteralString = " OR ".join("(d.demonstrativo = ? AND d.cd_conta LIKE ? || '.%')" for _ in regras)
+    linhas: list[Any] = conn.execute(
         f"""
         WITH {sql_ultima_versao(tabela_origem)}
         SELECT
@@ -424,22 +599,23 @@ def classificar_contas_livres(conn: sqlite3.Connection, tabela_origem: str) -> N
          AND p.dt_refer = d.dt_refer
         WHERE d.versao = d.max_versao
           AND d.st_conta_fixa = 'N'
-          AND p.plano_contas = 'GERAL'
+          AND p.plano_contas IN ('GERAL', 'BANCO')
           AND ({filtro})
         """,
         [valor for regra in regras for valor in (regra[1], regra[2])],
     ).fetchall()
 
-    compiladas = [
+    compiladas: list[tuple[Any, re.Pattern[Any], re.Pattern[Any] | None]] = [
         (regra, re.compile(regra[3]), re.compile(regra[4]) if regra[4] else None)
         for regra in regras
     ]
-    casadas = []
+    casadas: list[Any] = []
     for linha in linhas:
         demonstrativo, cd_conta, descricao = linha[9], linha[10], normalizar(linha[11])
         for regra, incluir, excluir in compiladas:
             if (
-                demonstrativo == regra[1]
+                linha[1] in PLANOS_REGRA_DESCRICAO.get(regra[0], {"GERAL"})
+                and demonstrativo == regra[1]
                 and cd_conta.startswith(regra[2] + ".")
                 and incluir.search(descricao)
                 and not (excluir and excluir.search(descricao))
@@ -477,9 +653,97 @@ def classificar_contas_livres(conn: sqlite3.Connection, tabela_origem: str) -> N
     )
 
 
+def nivel(cd_conta: str) -> int:
+    return cd_conta.count(".") + 1
+
+
+def classificar_contas_banco(conn: sqlite3.Connection, tabela_origem: str) -> None:
+    """Aplica SEED_REGRAS_BANCO às contas dos documentos de bancos e grava contas_banco_classificadas.
+
+    Por período (documento, datas e demonstrativo): 1) cada linha fica com a primeira regra que
+    casa; 2) descendente da mesma regra sai (já está somada na mãe); 3) regra com pai só vale se a
+    linha-mãe for daquela conta; 4) a linha casada mais próxima acima de cada outra, se for de
+    regra que recorta, perde o valor dela (linha extra com fator −1).
+    """
+    linhas: list[Any] = conn.execute(
+        f"""
+        WITH {sql_ultima_versao(tabela_origem)}
+        SELECT
+            d.tipo_doc, p.plano_contas, d.cnpj_cia, d.denom_cia, d.cd_cvm, d.dt_refer,
+            d.dt_ini_exerc, d.dt_fim_exerc, d.versao, d.demonstrativo, d.cd_conta,
+            d.ds_conta, d.vl_ajustado
+        FROM dados_ultima_versao d
+        JOIN plano_contas_documento p
+          ON p.tipo_doc = d.tipo_doc
+         AND p.cnpj_cia = d.cnpj_cia
+         AND p.dt_refer = d.dt_refer
+        WHERE d.versao = d.max_versao
+          AND p.plano_contas = 'BANCO'
+          AND d.demonstrativo IN ('BPA', 'BPP', 'DRE')
+        """
+    ).fetchall()
+
+    regras = [
+        (regra, re.compile(regra[2]), re.compile(regra[3]) if regra[3] else None)
+        for regra in SEED_REGRAS_BANCO
+    ]
+    por_periodo: dict[tuple, dict[str, tuple]] = {}
+    for linha in linhas:
+        demonstrativo, cd_conta, descricao = linha[9], linha[10], normalizar(linha[11])
+        for regra, incluir, excluir in regras:
+            if (
+                demonstrativo == regra[1]
+                and regra[5] <= nivel(cd_conta) <= regra[6]
+                and incluir.search(descricao)
+                and not (excluir and excluir.search(descricao))
+            ):
+                periodo = (linha[0], linha[2], linha[5], linha[6], linha[7], demonstrativo)
+                por_periodo.setdefault(periodo, {})[cd_conta] = (linha, regra)
+                break
+
+    def ancestrais(cd_conta: str) -> list[str]:
+        """Do pai até a raiz: '3.04.04.05' -> ['3.04.04', '3.04', '3']."""
+        partes = cd_conta.split(".")
+        return [".".join(partes[:i]) for i in range(len(partes) - 1, 0, -1)]
+
+    saida: list[tuple] = []
+    for casadas in por_periodo.values():
+        # 2) Descendente da mesma regra sai.
+        casadas = {
+            cd: (linha, regra) for cd, (linha, regra) in casadas.items()
+            if not any(casadas.get(a, (None, (None,)))[1][0] == regra[0] for a in ancestrais(cd))
+        }
+        # 3) Regra com pai: a linha-mãe precisa estar casada com a conta exigida.
+        casadas = {
+            cd: (linha, regra) for cd, (linha, regra) in casadas.items()
+            if regra[7] is None or (ancestrais(cd)[:1] and ancestrais(cd)[0] in casadas
+                                    and casadas[ancestrais(cd)[0]][1][4] == regra[7])
+        }
+        for cd, (linha, regra) in casadas.items():
+            saida.append((*linha, regra[0], regra[4], 1.0))
+            # 4) Recorte na linha casada mais próxima acima, se a regra dela recorta.
+            mae = next((a for a in ancestrais(cd) if a in casadas), None)
+            if mae is not None:
+                regra_mae = casadas[mae][1]
+                if regra_mae[8] and regra_mae[4] != regra[4]:
+                    saida.append((*linha, regra_mae[0] + "_RECORTE", regra_mae[4], -1.0))
+
+    conn.executemany(
+        """
+        INSERT INTO contas_banco_classificadas (
+            tipo_doc, plano_contas, cnpj_cia, denom_cia, cd_cvm, dt_refer, dt_ini_exerc,
+            dt_fim_exerc, versao, demonstrativo, cd_conta, ds_conta, vl_ajustado,
+            regra_id, conta_padrao_id, fator_multiplicacao
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        saida,
+    )
+
+
 def gerar_sql_padronizacao(tabela_origem: str) -> str:
-    colunas_b = ", ".join(f"b.{c}" for c in COLUNAS_CANDIDATO)
-    colunas_l = ", ".join(f"l.{c}" for c in COLUNAS_CANDIDATO)
+    colunas_b: str = ", ".join(f"b.{c}" for c in COLUNAS_CANDIDATO)
+    colunas_l: str = ", ".join(f"l.{c}" for c in COLUNAS_CANDIDATO)
     return f"""
     WITH {sql_ultima_versao(tabela_origem)},
     base_filtrada AS (
@@ -518,6 +782,18 @@ def gerar_sql_padronizacao(tabela_origem: str) -> str:
             100 AS prioridade,
             0 AS id_regra
         FROM contas_livres_classificadas l
+
+        UNION ALL
+
+        -- Bancos (ordem 1): contas e recortes já classificados em Python (SEED_REGRAS_BANCO).
+        SELECT
+            {colunas_l},
+            l.conta_padrao_id,
+            l.fator_multiplicacao,
+            1 AS ordem_regra,
+            100 AS prioridade,
+            0 AS id_regra
+        FROM contas_banco_classificadas l
     ),
     -- Uma conta de origem pode alimentar várias contas padronizadas (ex.: 2.01.04.03 entra
     -- com +1 em Arrendamentos e −1 em Empréstimos e Debêntures). Para cada par conta de
@@ -707,12 +983,14 @@ def main() -> None:
 
         conn.execute(gerar_sql_plano_contas(TABELA_ORIGEM))
         classificar_contas_livres(conn, TABELA_ORIGEM)
+        classificar_contas_banco(conn, TABELA_ORIGEM)
         conn.execute(gerar_sql_padronizacao(TABELA_ORIGEM))
+        lucro_controladora_preenchido = conn.execute(SQL_LUCRO_CONTROLADORA_FALTANTE).rowcount
 
         total_padrao = conn.execute(
             "SELECT COUNT(*) FROM fact_demonstrativos_padrao"
         ).fetchone()[0]
-        planos = conn.execute(
+        planos: list[Any] = conn.execute(
             """
             SELECT plano_contas, COUNT(*), COUNT(DISTINCT cnpj_cia)
             FROM plano_contas_documento
@@ -720,7 +998,7 @@ def main() -> None:
             ORDER BY COUNT(*) DESC
             """
         ).fetchall()
-        livres = conn.execute(
+        livres: list[Any] = conn.execute(
             """
             SELECT regra_id, COUNT(*), COUNT(DISTINCT cnpj_cia)
             FROM contas_livres_classificadas
@@ -728,18 +1006,43 @@ def main() -> None:
             ORDER BY regra_id
             """
         ).fetchall()
-        coberturas = [
+        coberturas: list[tuple[str, *tuple[Any, ...]]] = [
             (nome, *conn.execute(SQL_COBERTURA, (conta, universo)).fetchone())
             for nome, conta, universo in COBERTURAS
         ]
-        checagens = [
-            (nome, *conn.execute(gerar_sql_checagem(total, parcelas)).fetchone())
-            for nome, total, parcelas in CHECAGENS
+        checagens: list[tuple[str, *tuple[Any, ...]]] = [
+            (nome, *conn.execute(gerar_sql_checagem(total, parcelas, plano)).fetchone())
+            for nome, total, parcelas, plano in CHECAGENS
         ]
-        nao_mapeadas = conn.execute(gerar_sql_nao_mapeadas(TABELA_ORIGEM)).fetchall()
+        nao_mapeadas: list[Any] = conn.execute(gerar_sql_nao_mapeadas(TABELA_ORIGEM)).fetchall()
+        docs_banco: int = conn.execute(
+            "SELECT COUNT(*) FROM plano_contas_documento WHERE plano_contas = 'BANCO'"
+        ).fetchone()[0]
+        coberturas_banco: list[tuple[str, int]] = [
+            (nome, conn.execute(
+                """
+                SELECT COUNT(DISTINCT tipo_doc || cnpj_cia || dt_refer)
+                FROM fact_demonstrativos_padrao
+                WHERE plano_contas = 'BANCO' AND conta_padrao_id = ? AND vl_padrao <> 0
+                """,
+                (conta,),
+            ).fetchone()[0])
+            for nome, conta in COBERTURAS_BANCO
+        ]
+        recortes: list[Any] = conn.execute(
+            """
+            SELECT regra_id, COUNT(*), COUNT(DISTINCT cnpj_cia)
+            FROM contas_banco_classificadas
+            WHERE regra_id LIKE '%_RECORTE'
+            GROUP BY regra_id
+            ORDER BY regra_id
+            """
+        ).fetchall()
         conn.commit()
 
     print(f"Padronização concluída. Linhas em fact_demonstrativos_padrao: {total_padrao}")
+    print(f"Lucro da controladora preenchido com 3.11 − 3.11.02 (3.11.01 vazia ou zerada): "
+          f"{lucro_controladora_preenchido} documentos")
     print("\nDocumentos por plano de contas (regras globais só se aplicam ao GERAL):")
     for plano, qtd_docs, qtd_cias in planos:
         print(f"  {plano:<10} | {qtd_docs:>5} documentos | {qtd_cias:>4} empresas")
@@ -748,8 +1051,16 @@ def main() -> None:
         print(f"  {regra_id:<16} | {qtd_linhas:>6} linhas | {qtd_cias:>4} empresas")
     print("\nCobertura de contas sem código fixo em todo documento:")
     for nome, universo, encontrados in coberturas:
-        taxa = (encontrados or 0) / universo if universo else 0.0
+        taxa: float | Any = (encontrados or 0) / universo if universo else 0.0
         print(f"  {nome:<34} | {taxa:7.2%} dos {universo:>5} documentos")
+    print(f"\nBancos: contas encontradas nos {docs_banco} documentos do plano BANCO (por descrição, SEED_REGRAS_BANCO):")
+    for nome, encontrados in coberturas_banco:
+        taxa = encontrados / docs_banco if docs_banco else 0.0
+        print(f"  {nome:<34} | {taxa:7.2%} dos documentos")
+    if recortes:
+        print("  Recortes (conta de outra regra lançada dentro da linha; sai dela):")
+        for regra_id, qtd_linhas, qtd_cias in recortes:
+            print(f"    {regra_id:<38} | {qtd_linhas:>5} linhas | {qtd_cias:>3} empresas")
     print("\nChecagens de consistência (tolerância: R$ 5 mil ou 0,5% do total):")
     for nome, qtd, falhas in checagens:
         taxa = (qtd - falhas) / qtd if qtd else 0.0

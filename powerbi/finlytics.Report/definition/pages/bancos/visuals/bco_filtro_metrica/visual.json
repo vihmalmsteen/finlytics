@@ -1,0 +1,91 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "bco_filtro_metrica",
+  "position": {
+    "x": 1478.6555030443292,
+    "y": 20,
+    "z": 12000,
+    "height": 64,
+    "width": 260,
+    "tabOrder": 13000
+  },
+  "visual": {
+    "visualType": "slicer",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_metrica_banco"
+                    }
+                  },
+                  "Property": "nome"
+                }
+              },
+              "queryRef": "dim_metrica_banco.nome",
+              "nativeQueryRef": "nome",
+              "active": true,
+              "displayName": "Métrica"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "data": [
+        {
+          "properties": {
+            "mode": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Dropdown'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "selection": [
+        {
+          "properties": {
+            "singleSelect": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "general": [
+        {
+          "properties": {}
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "b608fa1fd702790a3046",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_metrica_banco"
+              }
+            },
+            "Property": "nome"
+          }
+        },
+        "type": "Categorical"
+      }
+    ]
+  }
+}

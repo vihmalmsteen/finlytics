@@ -1,0 +1,30 @@
+/// Um subsetor por linha, com o setor. Filtra dim_empresa: eixos de setor/subsetor daqui não encolhem com uma empresa selecionada.
+table dim_subsetor
+	lineageTag: a115ce25-30ee-4ef4-bf0e-26d62ceb1073
+
+	column subsetor
+		dataType: string
+		lineageTag: bc158030-f128-45e7-98cd-be061ea94e08
+		summarizeBy: none
+		sourceColumn: subsetor
+
+		annotation SummarizationSetBy = Automatic
+
+	column setor
+		dataType: string
+		lineageTag: 85ecc58e-8dfd-49c3-942f-6232e41fd520
+		summarizeBy: none
+		sourceColumn: setor
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_subsetor = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_subsetor.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

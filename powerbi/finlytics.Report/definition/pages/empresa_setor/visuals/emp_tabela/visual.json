@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "emp_tabela",
   "position": {
-    "x": 24,
-    "y": 104,
-    "z": 10,
-    "width": 900,
-    "height": 952,
-    "tabOrder": 10
+    "x": 23.456873917159342,
+    "y": 201.23528676299856,
+    "z": 0,
+    "height": 479.01405683462229,
+    "width": 702.47164520335082,
+    "tabOrder": 1000
   },
   "visual": {
     "visualType": "tableEx",
@@ -97,19 +97,18 @@
         "sort": [
           {
             "field": {
-              "Column": {
+              "Measure": {
                 "Expression": {
                   "SourceRef": {
-                    "Entity": "dim_indicador"
+                    "Entity": "fato_indicadores"
                   }
                 },
-                "Property": "nome"
+                "Property": "Mediana do Subsetor"
               }
             },
-            "direction": "Ascending"
+            "direction": "Descending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
     },
     "objects": {
@@ -142,6 +141,19 @@
               }
             ],
             "metadata": "fato_indicadores.Indicador"
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
           }
         }
       ]
@@ -180,7 +192,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Empresa em verde se melhor que a mediana do subsetor, vermelho se pior; posição 1º = melhor'"
+                  "Value": "'Empresa em verde se melhor que a mediana do subsetor, vermelho se pior; clique num índice para vê-lo nos gráficos'"
                 }
               }
             }

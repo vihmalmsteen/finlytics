@@ -2,12 +2,12 @@
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "ind_filtro_grupo",
   "position": {
-    "x": 904.864108402288,
-    "y": 20.472038651635476,
+    "x": 1063.9275209959958,
+    "y": 20.320580210019017,
     "z": 5000,
-    "height": 64,
-    "width": 300,
-    "tabOrder": 5000
+    "height": 63.864680660059769,
+    "width": 300.45429310528118,
+    "tabOrder": 4000
   },
   "visual": {
     "visualType": "slicer",
@@ -27,9 +27,9 @@
                 }
               },
               "queryRef": "dim_indicador.grupo",
-              "nativeQueryRef": "grupo",
+              "nativeQueryRef": "Grupo de índices",
               "active": true,
-              "displayName": "Grupo"
+              "displayName": "Grupo de índices"
             }
           ]
         }
@@ -64,28 +64,57 @@
       ],
       "general": [
         {
-          "properties": {}
+          "properties": {
+            "filter": {
+              "filter": {
+                "Version": 2,
+                "From": [
+                  {
+                    "Name": "d",
+                    "Entity": "dim_indicador",
+                    "Type": 0
+                  }
+                ],
+                "Where": [
+                  {
+                    "Condition": {
+                      "In": {
+                        "Expressions": [
+                          {
+                            "Column": {
+                              "Expression": {
+                                "SourceRef": {
+                                  "Source": "d"
+                                }
+                              },
+                              "Property": "grupo"
+                            }
+                          }
+                        ],
+                        "Values": [
+                          [
+                            {
+                              "Literal": {
+                                "Value": "'Liquidez'"
+                              }
+                            }
+                          ]
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
         }
       ]
     },
+    "syncGroup": {
+      "groupName": "grupo",
+      "fieldChanges": true,
+      "filterChanges": true
+    },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "32ddce94ac6f837506dd",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_indicador"
-              }
-            },
-            "Property": "grupo"
-          }
-        },
-        "type": "Categorical"
-      }
-    ]
   }
 }

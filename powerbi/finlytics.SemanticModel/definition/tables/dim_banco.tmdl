@@ -1,0 +1,81 @@
+/// Bancos da camada IF.data (conglomerados prudenciais S1 a S4 e bancos listados na CVM): segmento, controle, tipo e ligação com a empresa da CVM.
+table dim_banco
+	lineageTag: aa036f91-fbb7-470c-ac91-a3131cf55bf1
+
+	column cod_inst
+		dataType: string
+		isHidden
+		lineageTag: eb658875-4c50-4872-bc11-75f9fe9712a5
+		summarizeBy: none
+		sourceColumn: cod_inst
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome
+		dataType: string
+		lineageTag: cb872c64-8004-44c3-8354-90cf0b6ca71b
+		summarizeBy: none
+		sourceColumn: nome
+
+		annotation SummarizationSetBy = Automatic
+
+	column segmento
+		dataType: string
+		lineageTag: 0cc809f9-8ea1-43e9-945b-9edc34ccf5d4
+		summarizeBy: none
+		sourceColumn: segmento
+
+		annotation SummarizationSetBy = Automatic
+
+	column controle
+		dataType: string
+		lineageTag: 75d9dc58-69de-4547-b720-12fec95deef1
+		summarizeBy: none
+		sourceColumn: controle
+
+		annotation SummarizationSetBy = Automatic
+
+	column tipo
+		dataType: string
+		lineageTag: b573af9f-0221-41e1-b113-ea4ef65237ba
+		summarizeBy: none
+		sourceColumn: tipo
+
+		annotation SummarizationSetBy = Automatic
+
+	column cnpj_lider
+		dataType: string
+		isHidden
+		lineageTag: 258e1963-7558-468d-b560-bd82dc7439e0
+		summarizeBy: none
+		sourceColumn: cnpj_lider
+
+		annotation SummarizationSetBy = Automatic
+
+	column cnpj_cia
+		dataType: string
+		isHidden
+		lineageTag: a5cce954-6012-47d2-84dc-cbe71edca695
+		summarizeBy: none
+		sourceColumn: cnpj_cia
+
+		annotation SummarizationSetBy = Automatic
+
+	column listado
+		dataType: string
+		lineageTag: 42648417-89f7-441c-8d21-ff5223263afb
+		summarizeBy: none
+		sourceColumn: listado
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_banco = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_banco.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

@@ -4,10 +4,10 @@
   "position": {
     "x": 968,
     "y": 660,
-    "z": 10000,
+    "z": 9000,
     "height": 396,
     "width": 928,
-    "tabOrder": 10000
+    "tabOrder": 9000
   },
   "visual": {
     "visualType": "lineChart",
@@ -60,12 +60,12 @@
                       "Entity": "fato_indicadores"
                     }
                   },
-                  "Property": "Indicador"
+                  "Property": "Indicador Visão Geral"
                 }
               },
-              "queryRef": "fato_indicadores.Indicador",
-              "nativeQueryRef": "Indicador",
-              "displayName": "Dívida líquida / EBITDA"
+              "queryRef": "fato_indicadores.Indicador Visão Geral",
+              "nativeQueryRef": "Indicador Visão Geral",
+              "displayName": "Valor"
             }
           ]
         }
@@ -101,8 +101,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Alavancagem: dívida líquida / EBITDA'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Título Alavancagem Visão Geral"
                 }
               }
             }
@@ -121,8 +126,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Com e sem arrendamentos (IFRS 16)'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Subtítulo Alavancagem Visão Geral"
                 }
               }
             }
@@ -184,6 +194,13 @@
                       {
                         "Literal": {
                           "Value": "'EST_DIV_LIQ_EBITDA_C_ARREND'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'BANCO_ALAVANCAGEM'"
                         }
                       }
                     ]

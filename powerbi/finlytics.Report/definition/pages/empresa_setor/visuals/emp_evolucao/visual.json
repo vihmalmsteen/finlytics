@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "emp_evolucao",
   "position": {
-    "x": 940,
-    "y": 248,
-    "z": 20,
-    "width": 956,
-    "height": 808,
-    "tabOrder": 20
+    "x": 738.25050909622757,
+    "y": 248.84848621221155,
+    "z": 1000,
+    "height": 431.33737610116668,
+    "width": 1158.5279524768514,
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "lineChart",
@@ -27,7 +27,8 @@
                 }
               },
               "queryRef": "dim_calendario.trimestre_rotulo",
-              "nativeQueryRef": "trimestre_rotulo"
+              "nativeQueryRef": "trimestre_rotulo",
+              "active": true
             }
           ]
         },
@@ -41,11 +42,11 @@
                       "Entity": "fato_indicadores"
                     }
                   },
-                  "Property": "Indicador"
+                  "Property": "Indicador em Foco"
                 }
               },
-              "queryRef": "fato_indicadores.Indicador",
-              "nativeQueryRef": "Indicador",
+              "queryRef": "fato_indicadores.Indicador em Foco",
+              "nativeQueryRef": "Indicador em Foco",
               "displayName": "Empresa"
             },
             {
@@ -56,11 +57,11 @@
                       "Entity": "fato_indicadores"
                     }
                   },
-                  "Property": "Mediana do Subsetor"
+                  "Property": "Mediana do Subsetor em Foco"
                 }
               },
-              "queryRef": "fato_indicadores.Mediana do Subsetor",
-              "nativeQueryRef": "Mediana do Subsetor",
+              "queryRef": "fato_indicadores.Mediana do Subsetor em Foco",
+              "nativeQueryRef": "Mediana do Subsetor em Foco",
               "displayName": "Mediana do subsetor"
             },
             {
@@ -71,11 +72,26 @@
                       "Entity": "fato_indicadores"
                     }
                   },
-                  "Property": "Mediana do Mercado"
+                  "Property": "Mediana do Setor em Foco"
                 }
               },
-              "queryRef": "fato_indicadores.Mediana do Mercado",
-              "nativeQueryRef": "Mediana do Mercado",
+              "queryRef": "fato_indicadores.Mediana do Setor em Foco",
+              "nativeQueryRef": "Mediana do Setor em Foco",
+              "displayName": "Mediana do setor"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_indicadores"
+                    }
+                  },
+                  "Property": "Mediana do Mercado em Foco"
+                }
+              },
+              "queryRef": "fato_indicadores.Mediana do Mercado em Foco",
+              "nativeQueryRef": "Mediana do Mercado em Foco",
               "displayName": "Mediana do mercado"
             }
           ]
@@ -96,9 +112,36 @@
             },
             "direction": "Ascending"
           }
-        ],
-        "isDefaultSort": false
+        ]
       }
+    },
+    "objects": {
+      "zoom": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryAxis": [
+        {
+          "properties": {
+            "concatenateLabels": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "visualContainerObjects": {
       "title": [
@@ -113,8 +156,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Empresa vs. subsetor e mercado'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_indicadores"
+                    }
+                  },
+                  "Property": "Título Evolução em Foco"
                 }
               }
             }
@@ -134,7 +182,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Índice clicado na tabela, por trimestre'"
+                  "Value": "'Por trimestre; índice clicado na tabela ou escolhido no filtro Índice (padrão: Margem EBITDA; ROE para bancos)'"
                 }
               }
             }
@@ -197,7 +245,8 @@
               }
             }
           ]
-        }
+        },
+        "howCreated": "User"
       }
     ]
   }

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "mer_kpi_concentracao",
+  "position": {
+    "x": 1642,
+    "y": 104,
+    "z": 7000,
+    "height": 128,
+    "width": 254,
+    "tabOrder": 7000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Participação dos 10 Maiores Grupos"
+                }
+              },
+              "queryRef": "fato_contas.Participação dos 10 Maiores Grupos",
+              "nativeQueryRef": "Participação dos 10 Maiores Grupos",
+              "displayName": "Receita dos 10 maiores grupos"
+            }
+          ]
+        }
+      }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "21D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

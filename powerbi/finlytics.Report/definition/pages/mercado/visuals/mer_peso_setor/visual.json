@@ -1,0 +1,166 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "mer_peso_setor",
+  "position": {
+    "x": 24,
+    "y": 248,
+    "z": 8000,
+    "height": 400,
+    "width": 613,
+    "tabOrder": 8000
+  },
+  "visual": {
+    "visualType": "clusteredBarChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_empresa"
+                    }
+                  },
+                  "Property": "setor"
+                }
+              },
+              "queryRef": "dim_empresa.setor",
+              "nativeQueryRef": "setor",
+              "active": true
+            }
+          ]
+        },
+        "Tooltips": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Receita Agregada (R$ bi)"
+                }
+              },
+              "queryRef": "fato_contas.Receita Agregada (R$ bi)",
+              "nativeQueryRef": "Receita Agregada (R$ bi)",
+              "displayName": "Receita (R$ bi)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Grupos Econômicos na Data"
+                }
+              },
+              "queryRef": "fato_contas.Grupos Econômicos na Data",
+              "nativeQueryRef": "Grupos Econômicos na Data",
+              "displayName": "Grupos"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Margem EBITDA Agregada"
+                }
+              },
+              "queryRef": "fato_contas.Margem EBITDA Agregada",
+              "nativeQueryRef": "Margem EBITDA Agregada",
+              "displayName": "Margem EBITDA agregada"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Participação na Receita"
+                }
+              },
+              "queryRef": "fato_contas.Participação na Receita",
+              "nativeQueryRef": "Participação na Receita",
+              "displayName": "Participação na receita"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "fato_contas"
+                  }
+                },
+                "Property": "Participação na Receita"
+              }
+            },
+            "direction": "Descending"
+          }
+        ]
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Peso dos setores'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Participação na receita (TTM), sem bancos: não têm receita líquida; clique num setor'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

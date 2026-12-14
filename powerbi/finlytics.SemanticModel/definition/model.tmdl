@@ -11,7 +11,7 @@ annotation __PBI_TimeIntelligenceEnabled = 0
 
 annotation PBI_ProTooling = ["DevMode"]
 
-annotation PBI_QueryOrder = ["PastaDados", "dim_empresa", "dim_conta", "dim_indicador", "dim_calendario", "fato_contas", "fato_indicadores", "dim_indicador_componente"]
+annotation PBI_QueryOrder = ["PastaDados", "dim_empresa", "dim_conta", "dim_indicador", "dim_calendario", "fato_contas", "fato_indicadores", "dim_indicador_componente", "dim_subsetor", "dim_empresa_ranking", "dim_banco", "dim_metrica_banco", "fato_bancos", "dim_banco_ranking"]
 
 ref table dim_empresa
 ref table dim_conta
@@ -20,6 +20,12 @@ ref table dim_calendario
 ref table fato_contas
 ref table fato_indicadores
 ref table dim_indicador_componente
+ref table dim_subsetor
+ref table dim_empresa_ranking
+ref table dim_banco
+ref table dim_metrica_banco
+ref table fato_bancos
+ref table dim_banco_ranking
 
 ref cultureInfo pt-BR
 

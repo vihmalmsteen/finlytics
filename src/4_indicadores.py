@@ -12,9 +12,16 @@ Base de cálculo:
 
 Unidades: 'x' (vezes), '%' (guardado como fração: 0,25 = 25%) e 'dias'.
 
+Plano de contas: os índices de empresas não financeiras só saem para documentos do plano geral;
+os do grupo Bancos, só para o plano dos bancos; ROE e ROA, para os dois (PLANOS_INDICADOR).
+
 Uso:
     python 4_indicadores.py
 """
+from pandas.core.series import Series
+from typing import Any, Callable
+from pandas.core.frame import DataFrame
+from pandas.core.indexes.base import Index
 import sqlite3
 from pathlib import Path
 
@@ -26,15 +33,20 @@ DIAS_ANO = 365
 # ROIC usa a alíquota nominal de IR + CSLL sobre o EBIT (premissa simplificadora).
 ALIQUOTA_IR_NOMINAL = 0.34
 # Contas de saldo (posição em data); as demais são fluxos com TTM.
-PREFIXOS_SALDO = ("BP_", "DER_DIVIDA")
+PREFIXOS_SALDO = ("BP_", "DER_DIVIDA", "DER_VALOR_MERCADO")
+# Saldos em que zero significa "não informado nesta linha" (ex.: o Santander não abre a carteira de
+# crédito em todos os balanços): viram nulos, para não puxarem a média de 12 meses pela metade.
+SALDOS_ZERO_AUSENTE = ("BP_BANCO_CARTEIRA_CREDITO", "BP_BANCO_DEPOSITOS")
 
 
 class Bases:
     """Valores alinhados por empresa x data: saldo na data, saldo médio de 12 meses e TTM."""
 
-    def __init__(self, saldo: pd.DataFrame, medio: pd.DataFrame, ttm: pd.DataFrame):
-        indice = saldo.index.union(ttm.index)
+    def __init__(self, saldo: pd.DataFrame, medio: pd.DataFrame, ttm: pd.DataFrame, trimestres: list[pd.DataFrame]):
+        indice: Index = saldo.index.union(ttm.index)
         self._saldo, self._medio, self._ttm = (f.reindex(indice) for f in (saldo, medio, ttm))
+        # Trimestres isolados: o da data e os três anteriores (para conferir o TTM).
+        self._trimestres = [f.reindex(indice) for f in trimestres]
         self.indice = indice
 
     @staticmethod
@@ -49,6 +61,10 @@ class Bases:
 
     def t(self, conta: str) -> pd.Series:
         return self._coluna(self._ttm, conta)
+
+    def q(self, conta: str) -> list[pd.Series]:
+        """Trimestres isolados da conta: o da data e os três anteriores."""
+        return [self._coluna(f, conta) for f in self._trimestres]
 
 
 def razao(numerador: pd.Series, denominador: pd.Series) -> pd.Series:
@@ -77,8 +93,30 @@ def passivo_exigivel(b: Bases) -> pd.Series:
     return b.s("BP_PASSIVO_CIRCULANTE") + b.s("BP_PASSIVO_NAO_CIRCULANTE")
 
 
+def dividendos_pagos(b: Bases) -> pd.Series:
+    """Dividendos e JCP pagos TTM (negativo; algumas empresas lançam com sinal trocado, por isso o payout usa o
+    valor absoluto). Sem a linha num período com DFC mapeada, zero: a empresa
+    não pagou (nos bancos, cuja DFC não está no catálogo, só vale quando a linha é encontrada)."""
+    pagos = b.t("DFC_DIVIDENDOS_PAGOS")
+    return pagos.where(pagos.notna() | b.t("DFC_FCF").isna(), 0.0)
+
+
+def despesas_operacionais_banco(b: Bases) -> pd.Series:
+    """Pessoal + administrativas TTM, em positivo, só quando o TTM é coerente: os quatro trimestres
+    com despesa e a soma deles a até 10% do TTM. Quando o banco muda a linha onde lança essas
+    despesas (o Itaú as punha em "outras despesas operacionais" até 2021 e zerou o 1T22), o TTM
+    mistura os dois jeitos e a eficiência sairia distorcida; nesse caso fica nula."""
+    pessoal, administrativas = "DRE_BANCO_DESP_PESSOAL", "DRE_BANCO_DESP_ADMINISTRATIVAS"
+    total = -(b.t(pessoal).fillna(0) + b.t(administrativas))
+    trimestres = [-(p.fillna(0) + a) for p, a in zip(b.q(pessoal), b.q(administrativas))]
+    todos_com_despesa = pd.concat([tr > 0 for tr in trimestres], axis=1).all(axis=1)
+    soma = sum(trimestres)
+    coerente = todos_com_despesa & ((total - soma).abs() <= 0.1 * total)
+    return total.where((total > 0) & coerente)
+
+
 # (id, grupo, nome, unidade, fórmula, cálculo). A ordem da lista é a ordem de exibição.
-INDICADORES = [
+INDICADORES: list[tuple[str, str, str, str, str, Callable[[Any], Series]] | tuple[str, str, str, str, str, Callable[[Bases], Series]]] = [
     # Liquidez (saldo na data)
     ("LIQ_CORRENTE", "Liquidez", "Liquidez Corrente", "x",
      "Ativo Circulante / Passivo Circulante",
@@ -149,6 +187,9 @@ INDICADORES = [
     ("RENT_GIRO_ATIVO", "Rentabilidade e Lucratividade", "Giro do Ativo", "x",
      "Receita Líquida TTM / Ativo Total médio",
      lambda b: razao(b.t("DRE_RECEITA_LIQUIDA"), b.m("BP_ATIVO_TOTAL"))),
+    ("RENT_PAYOUT", "Rentabilidade e Lucratividade", "Payout", "%",
+     "|Dividendos e JCP pagos TTM| / Lucro Líquido da Controladora TTM (base caixa: o pago nos últimos 12 meses)",
+     lambda b: razao(dividendos_pagos(b).abs(), b.t("DRE_LUCRO_LIQ_CONTROLADORA"))),
 
     # Atividade (prazos médios em dias: saldo médio / fluxo TTM × 365)
     ("ATIV_PMR", "Atividade", "Prazo Médio de Recebimento", "dias",
@@ -166,18 +207,68 @@ INDICADORES = [
     ("ATIV_CICLO_FINANCEIRO", "Atividade", "Ciclo Financeiro (de Caixa)", "dias",
      "Ciclo Operacional − Prazo Médio de Pagamento",
      lambda b: prazo_estocagem(b) + prazo_recebimento(b) - prazo_pagamento(b)),
+
+    # Bancos (plano BANCO). As contas vêm por descrição (2_padronizar_contas.py, SEED_REGRAS_BANCO),
+    # e cada banco distribui as despesas a seu modo: comparar com cautela entre bancos.
+    # Múltiplos de mercado: valor de mercado na data (3_trimestres_ttm.py: ações da composição do
+    # capital x fechamento do último pregão do trimestre na B3) sobre o balanço da mesma data.
+    ("MULT_PL", "Múltiplos", "P/L", "x",
+     "Valor de Mercado / Lucro Líquido da Controladora TTM",
+     lambda b: razao(b.s("DER_VALOR_MERCADO"), b.t("DRE_LUCRO_LIQ_CONTROLADORA"))),
+    ("MULT_PVP", "Múltiplos", "P/VP", "x",
+     "Valor de Mercado / PL dos Controladores (PL − Não Controladores)",
+     lambda b: razao(b.s("DER_VALOR_MERCADO"), pl_controladores(b.s("BP_PATRIMONIO_LIQUIDO"), b.s("BP_PL_NAO_CONTROLADORES")))),
+    ("MULT_DY", "Múltiplos", "Dividend Yield", "%",
+     "|Dividendos e JCP pagos TTM| / Valor de Mercado",
+     lambda b: razao(dividendos_pagos(b).abs(), b.s("DER_VALOR_MERCADO"))),
+    ("MULT_EV_EBITDA", "Múltiplos", "EV/EBITDA", "x",
+     "(Valor de Mercado + Dívida Líquida com Arrendamentos + Não Controladores) / EBITDA TTM",
+     lambda b: razao(b.s("DER_VALOR_MERCADO") + b.s("DER_DIVIDA_LIQUIDA_C_ARREND") + b.s("BP_PL_NAO_CONTROLADORES").fillna(0),
+                     b.t("DER_EBITDA"))),
+
+    ("BANCO_MARGEM_FINANCEIRA", "Bancos", "Margem Financeira (NIM)", "%",
+     "(Receitas + Despesas da Intermediação Financeira) TTM / Ativo Total médio",
+     lambda b: razao(b.t("DER_BANCO_MARGEM_FINANCEIRA"), b.m("BP_ATIVO_TOTAL"))),
+    ("BANCO_CUSTO_CREDITO", "Bancos", "Custo do Crédito", "%",
+     "|Perdas com Crédito (PDD) TTM| / Carteira de Crédito bruta média",
+     lambda b: razao(-b.t("DRE_BANCO_PDD"), b.m("BP_BANCO_CARTEIRA_CREDITO"))),
+    ("BANCO_EFICIENCIA", "Bancos", "Índice de Eficiência", "%",
+     "|Despesas de Pessoal + Administrativas| TTM / (Resultado antes da PDD e dos Tributos + "
+     "|Despesas de Pessoal + Administrativas|) TTM",
+     lambda b: razao(despesas_operacionais_banco(b),
+                     b.t("DER_BANCO_RESULTADO_ANTES_PDD") + despesas_operacionais_banco(b))),
+    ("BANCO_COBERTURA_SERVICOS", "Bancos", "Receitas de Serviços / Despesas de Pessoal e Adm.", "%",
+     "Receitas de Serviços e Tarifas TTM / |Despesas de Pessoal + Administrativas| TTM",
+     lambda b: razao(b.t("DRE_BANCO_RECEITA_SERVICOS"), despesas_operacionais_banco(b))),
+    ("BANCO_ALAVANCAGEM", "Bancos", "Alavancagem (Ativo / PL)", "x",
+     "Ativo Total / Patrimônio Líquido",
+     lambda b: razao(b.s("BP_ATIVO_TOTAL"), b.s("BP_PATRIMONIO_LIQUIDO"))),
+    ("BANCO_CREDITO_DEPOSITOS", "Bancos", "Carteira de Crédito / Depósitos", "%",
+     "Carteira de Crédito bruta / Depósitos",
+     lambda b: razao(b.s("BP_BANCO_CARTEIRA_CREDITO"), b.s("BP_BANCO_DEPOSITOS"))),
 ]
+
+# Planos de contas em que cada índice vale (padrão: só o geral).
+PLANOS_INDICADOR: dict[str, set[str]] = {
+    "RENT_ROE": {"GERAL", "BANCO"}, "RENT_ROA": {"GERAL", "BANCO"}, "RENT_PAYOUT": {"GERAL", "BANCO"},
+    "MULT_PL": {"GERAL", "BANCO"}, "MULT_PVP": {"GERAL", "BANCO"}, "MULT_DY": {"GERAL", "BANCO"},
+    **{i: {"BANCO"} for i in ("BANCO_MARGEM_FINANCEIRA", "BANCO_CUSTO_CREDITO", "BANCO_EFICIENCIA",
+                              "BANCO_COBERTURA_SERVICOS", "BANCO_ALAVANCAGEM", "BANCO_CREDITO_DEPOSITOS")},
+}
 
 # Polaridade: 1 = maior é melhor, -1 = menor é melhor, 0 = neutro. Usada no relatório para
 # colorir a variação (verde = melhorou, vermelho = piorou), sempre acompanhada da seta.
-POLARIDADE = {
+POLARIDADE: dict[str, int] = {
     "LIQ_CORRENTE": 1, "LIQ_SECA": 1, "LIQ_IMEDIATA": 1, "LIQ_GERAL": 1,
     "EST_ENDIVIDAMENTO_GERAL": -1, "EST_CAPITAL_TERCEIROS_PL": -1, "EST_COMPOSICAO_ENDIV": -1,
     "EST_IMOBILIZACAO_PL": -1, "EST_DIV_LIQ_PL": -1, "EST_DIV_LIQ_EBITDA": -1,
     "EST_DIV_LIQ_EBITDA_C_ARREND": -1, "EST_COBERTURA_JUROS": 1,
     "RENT_MARGEM_BRUTA": 1, "RENT_MARGEM_EBITDA": 1, "RENT_MARGEM_EBIT": 1, "RENT_MARGEM_LIQUIDA": 1,
-    "RENT_ROE": 1, "RENT_ROA": 1, "RENT_ROIC": 1, "RENT_GIRO_ATIVO": 1,
+    "RENT_ROE": 1, "RENT_ROA": 1, "RENT_ROIC": 1, "RENT_GIRO_ATIVO": 1, "RENT_PAYOUT": 0,
     "ATIV_PMR": -1, "ATIV_PME": -1, "ATIV_PMP": 1, "ATIV_CICLO_OPERACIONAL": -1, "ATIV_CICLO_FINANCEIRO": -1,
+    "MULT_PL": 0, "MULT_PVP": 0, "MULT_DY": 0, "MULT_EV_EBITDA": 0,
+    "BANCO_MARGEM_FINANCEIRA": 1, "BANCO_CUSTO_CREDITO": -1, "BANCO_EFICIENCIA": -1, "BANCO_COBERTURA_SERVICOS": 1,
+    "BANCO_ALAVANCAGEM": -1, "BANCO_CREDITO_DEPOSITOS": 0,
 }
 
 # Componentes de cada índice, espelhando as fórmulas acima: (papel, conta, base, sinal).
@@ -185,9 +276,9 @@ POLARIDADE = {
 S, SM, T = "Saldo", "Saldo médio", "TTM"
 NUM, DEN = "Numerador", "Denominador"
 PME, PMR, PMP = "Estocagem (PME)", "Recebimento (PMR)", "Pagamento (PMP, subtraído)"
-ORDEM_PAPEL = {NUM: 1, DEN: 2, PME: 3, PMR: 4, PMP: 5}
+ORDEM_PAPEL: dict[str, int] = {NUM: 1, DEN: 2, PME: 3, PMR: 4, PMP: 5}
 PC, PNC, PL, REC = "BP_PASSIVO_CIRCULANTE", "BP_PASSIVO_NAO_CIRCULANTE", "BP_PATRIMONIO_LIQUIDO", "DRE_RECEITA_LIQUIDA"
-COMPONENTES = {
+COMPONENTES: dict[str, list[tuple[str, str, str, int]]] = {
     "LIQ_CORRENTE": [(NUM, "BP_ATIVO_CIRCULANTE", S, 1), (DEN, PC, S, 1)],
     "LIQ_SECA": [(NUM, "BP_ATIVO_CIRCULANTE", S, 1), (NUM, "BP_ESTOQUES", S, -1), (DEN, PC, S, 1)],
     "LIQ_IMEDIATA": [(NUM, "BP_CAIXA_EQUIV", S, 1), (NUM, "BP_APLICACOES_FIN_CP", S, 1), (DEN, PC, S, 1)],
@@ -209,6 +300,7 @@ COMPONENTES = {
     "RENT_ROA": [(NUM, "DRE_LUCRO_LIQUIDO", T, 1), (DEN, "BP_ATIVO_TOTAL", SM, 1)],
     "RENT_ROIC": [(NUM, "DRE_EBIT", T, 1), (DEN, PL, SM, 1), (DEN, "DER_DIVIDA_LIQUIDA_C_ARREND", SM, 1)],
     "RENT_GIRO_ATIVO": [(NUM, REC, T, 1), (DEN, "BP_ATIVO_TOTAL", SM, 1)],
+    "RENT_PAYOUT": [(NUM, "DFC_DIVIDENDOS_PAGOS", T, 1), (DEN, "DRE_LUCRO_LIQ_CONTROLADORA", T, 1)],
     "ATIV_PMR": [(NUM, "BP_CONTAS_RECEBER_CP", SM, 1), (DEN, REC, T, 1)],
     "ATIV_PME": [(NUM, "BP_ESTOQUES", SM, 1), (DEN, "DRE_CUSTOS", T, 1)],
     "ATIV_PMP": [(NUM, "BP_FORNECEDORES", SM, 1), (DEN, "DRE_CUSTOS", T, 1)],
@@ -217,6 +309,21 @@ COMPONENTES = {
     "ATIV_CICLO_FINANCEIRO": [(PME, "BP_ESTOQUES", SM, 1), (PME, "DRE_CUSTOS", T, 1),
                               (PMR, "BP_CONTAS_RECEBER_CP", SM, 1), (PMR, REC, T, 1),
                               (PMP, "BP_FORNECEDORES", SM, 1), (PMP, "DRE_CUSTOS", T, 1)],
+    "MULT_PL": [(NUM, "DER_VALOR_MERCADO", S, 1), (DEN, "DRE_LUCRO_LIQ_CONTROLADORA", T, 1)],
+    "MULT_PVP": [(NUM, "DER_VALOR_MERCADO", S, 1), (DEN, PL, S, 1), (DEN, "BP_PL_NAO_CONTROLADORES", S, -1)],
+    "MULT_DY": [(NUM, "DFC_DIVIDENDOS_PAGOS", T, 1), (DEN, "DER_VALOR_MERCADO", S, 1)],
+    "MULT_EV_EBITDA": [(NUM, "DER_VALOR_MERCADO", S, 1), (NUM, "DER_DIVIDA_LIQUIDA_C_ARREND", S, 1),
+                       (NUM, "BP_PL_NAO_CONTROLADORES", S, 1), (DEN, "DER_EBITDA", T, 1)],
+    "BANCO_MARGEM_FINANCEIRA": [(NUM, "DRE_BANCO_RECEITA_INTERMEDIACAO", T, 1), (NUM, "DRE_BANCO_DESPESA_INTERMEDIACAO", T, 1),
+                                (DEN, "BP_ATIVO_TOTAL", SM, 1)],
+    "BANCO_CUSTO_CREDITO": [(NUM, "DRE_BANCO_PDD", T, 1), (DEN, "BP_BANCO_CARTEIRA_CREDITO", SM, 1)],
+    "BANCO_EFICIENCIA": [(NUM, "DRE_BANCO_DESP_PESSOAL", T, 1), (NUM, "DRE_BANCO_DESP_ADMINISTRATIVAS", T, 1),
+                         (DEN, "DRE_LAIR", T, 1), (DEN, "DRE_BANCO_PDD", T, -1),
+                         (DEN, "DRE_BANCO_DESP_PESSOAL", T, -1), (DEN, "DRE_BANCO_DESP_ADMINISTRATIVAS", T, -1)],
+    "BANCO_COBERTURA_SERVICOS": [(NUM, "DRE_BANCO_RECEITA_SERVICOS", T, 1), (DEN, "DRE_BANCO_DESP_PESSOAL", T, 1),
+                                 (DEN, "DRE_BANCO_DESP_ADMINISTRATIVAS", T, 1)],
+    "BANCO_ALAVANCAGEM": [(NUM, "BP_ATIVO_TOTAL", S, 1), (DEN, PL, S, 1)],
+    "BANCO_CREDITO_DEPOSITOS": [(NUM, "BP_BANCO_CARTEIRA_CREDITO", S, 1), (DEN, "BP_BANCO_DEPOSITOS", S, 1)],
 }
 
 DDL = """
@@ -262,19 +369,27 @@ CREATE TABLE fact_indicadores (
 
 def montar_bases(df: pd.DataFrame) -> Bases:
     """Pivota por empresa x mês de fim do trimestre (o mês casa o saldo de um ano antes)."""
-    chave = ["cnpj_cia", "mes"]
+    chave: list[str] = ["cnpj_cia", "mes"]
     eh_saldo = df["conta_padrao_id"].str.startswith(PREFIXOS_SALDO)
     saldo = df[eh_saldo].pivot_table(index=chave, columns="conta_padrao_id", values="vl_trimestre", aggfunc="first")
+    zero_ausente = [c for c in SALDOS_ZERO_AUSENTE if c in saldo]
+    saldo[zero_ausente] = saldo[zero_ausente].where(saldo[zero_ausente] != 0)
     ttm = df[~eh_saldo].pivot_table(index=chave, columns="conta_padrao_id", values="vl_ttm", aggfunc="first")
-    um_ano_antes = saldo.set_axis(
-        pd.MultiIndex.from_arrays(
-            [saldo.index.get_level_values("cnpj_cia"), saldo.index.get_level_values("mes") + 12], names=chave
-        ),
-        axis=0,
-    )
+    trimestre = df[~eh_saldo].pivot_table(index=chave, columns="conta_padrao_id", values="vl_trimestre", aggfunc="first")
+
+    def defasado(frame: pd.DataFrame, meses: int) -> pd.DataFrame:
+        """O valor de `meses` antes, na linha de cada data (o mês de fim casa as datas)."""
+        return frame.set_axis(
+            pd.MultiIndex.from_arrays(
+                [frame.index.get_level_values("cnpj_cia"), frame.index.get_level_values("mes") + meses], names=chave
+            ),
+            axis=0,
+        )
+
     # Sem o saldo de um ano antes, o médio fica nulo (e os índices que dependem dele também).
-    medio = (saldo + um_ano_antes.reindex(saldo.index)) / 2
-    return Bases(saldo, medio, ttm)
+    medio = (saldo + defasado(saldo, 12).reindex(saldo.index)) / 2
+    trimestres = [trimestre] + [defasado(trimestre, meses) for meses in (3, 6, 9)]
+    return Bases(saldo, medio, ttm, trimestres)
 
 
 def main() -> None:
@@ -282,7 +397,7 @@ def main() -> None:
         raise FileNotFoundError(f"Banco SQLite não encontrado em: {DB_PATH.resolve()}")
 
     with sqlite3.connect(DB_PATH, autocommit=False) as conn:
-        df = pd.read_sql(
+        df: DataFrame = pd.read_sql(
             """
             SELECT cnpj_cia, denom_cia, dt_fim, ano_fiscal, trimestre_fiscal,
                    conta_padrao_id, vl_trimestre, vl_ttm
@@ -292,24 +407,32 @@ def main() -> None:
             parse_dates=["dt_fim"],
         )
         df["mes"] = df["dt_fim"].dt.to_period("M")
-        bases = montar_bases(df)
+        bases: Bases = montar_bases(df)
+        # Plano de contas do documento de cada empresa x data (o mês casa com fact_trimestral).
+        planos: DataFrame = pd.read_sql(
+            "SELECT cnpj_cia, dt_refer, MAX(plano_contas) AS plano_contas FROM plano_contas_documento GROUP BY 1, 2",
+            conn,
+            parse_dates=["dt_refer"],
+        )
+        plano: Series = planos.assign(mes=planos["dt_refer"].dt.to_period("M")).set_index(["cnpj_cia", "mes"])["plano_contas"]
 
-        resultados = []
+        resultados: list[Any] = []
         for indicador_id, *_meta, calculo in INDICADORES:
-            valores = calculo(bases).replace([np.inf, -np.inf], np.nan).dropna()
+            valores: Series = calculo(bases).replace([np.inf, -np.inf], np.nan).dropna()
+            valores = valores[plano.reindex(valores.index).isin(PLANOS_INDICADOR.get(indicador_id, {"GERAL"})).to_numpy()]
             resultados.append(valores.rename("valor").reset_index().assign(indicador_id=indicador_id))
-        rotulos = (
+        rotulos: DataFrame = (
             df.sort_values("ano_fiscal")
             .drop_duplicates(["cnpj_cia", "mes"])[["cnpj_cia", "mes", "dt_fim", "denom_cia", "ano_fiscal", "trimestre_fiscal"]]
         )
         saida = pd.concat(resultados, ignore_index=True).merge(rotulos, on=["cnpj_cia", "mes"], how="left")
         saida["dt_fim"] = saida["dt_fim"].dt.strftime("%Y-%m-%d")
-        colunas = ["cnpj_cia", "denom_cia", "dt_fim", "ano_fiscal", "trimestre_fiscal", "indicador_id", "valor"]
+        colunas: list[str] = ["cnpj_cia", "denom_cia", "dt_fim", "ano_fiscal", "trimestre_fiscal", "indicador_id", "valor"]
 
-        ids = [i for i, *_ in INDICADORES]
+        ids: list[str] = [i for i, *_ in INDICADORES]
         assert set(POLARIDADE) == set(ids) and set(COMPONENTES) == set(ids), "polaridade/componentes incompletos"
-        nomes_conta = dict(conn.execute("SELECT conta_padrao_id, nome_exibicao FROM dim_conta_padrao").fetchall())
-        faltando = {c for lista in COMPONENTES.values() for _, c, _, _ in lista} - set(nomes_conta)
+        nomes_conta: dict[Any, Any] = dict(conn.execute("SELECT conta_padrao_id, nome_exibicao FROM dim_conta_padrao").fetchall())
+        faltando: set[str] = {c for lista in COMPONENTES.values() for _, c, _, _ in lista} - set(nomes_conta)
         assert not faltando, f"componentes sem conta no catálogo: {faltando}"
 
         conn.executescript(DDL)
@@ -336,13 +459,15 @@ def main() -> None:
     fechamentos = saida[saida["trimestre_fiscal"] == 4]
     empresas_por_ano = fechamentos.groupby("ano_fiscal")["cnpj_cia"].nunique()
     ano = empresas_por_ano[empresas_por_ano >= 0.9 * empresas_por_ano.max()].index.max()
-    print(f"\nMediana e cobertura no fechamento do exercício {ano} (4º trimestre fiscal):")
+    print(f"\nMediana e cobertura no fechamento do exercício {ano} (4º trimestre fiscal), entre as empresas do plano:")
     base_ano = fechamentos[fechamentos["ano_fiscal"] == ano]
-    empresas = base_ano["cnpj_cia"].nunique()
+    plano_empresa: Series = plano[plano.index.get_level_values("mes").year <= ano].groupby(level="cnpj_cia").last()
+    empresas_plano = base_ano.drop_duplicates("cnpj_cia")["cnpj_cia"].map(plano_empresa).value_counts()
     for indicador_id, grupo, nome, unidade, *_ in INDICADORES:
         v = base_ano.loc[base_ano["indicador_id"] == indicador_id, "valor"]
+        empresas = sum(empresas_plano.get(p, 0) for p in PLANOS_INDICADOR.get(indicador_id, {"GERAL"}))
         mediana = f"{v.median():.1%}" if unidade == "%" else f"{v.median():.2f} {unidade}"
-        print(f"  {nome:<36} | mediana {mediana:>12} | {len(v) / empresas:6.1%} das empresas")
+        print(f"  {nome:<50} | mediana {mediana:>12} | {len(v) / empresas:6.1%} de {empresas}")
 
 
 if __name__ == "__main__":

@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "emp_kpi_empresa",
   "position": {
-    "x": 1183,
-    "y": 104,
-    "z": 12,
-    "width": 227,
-    "height": 128,
-    "tabOrder": 12
+    "x": 1258.7031612236808,
+    "y": 103.68686925508814,
+    "z": 4000,
+    "height": 128.9039332951215,
+    "width": 199.33597932235284,
+    "tabOrder": 3000
   },
   "visual": {
     "visualType": "card",
@@ -23,16 +23,44 @@
                       "Entity": "fato_indicadores"
                     }
                   },
-                  "Property": "Indicador"
+                  "Property": "Indicador em Foco"
                 }
               },
-              "queryRef": "fato_indicadores.Indicador",
-              "nativeQueryRef": "Indicador",
+              "queryRef": "fato_indicadores.Indicador em Foco",
+              "nativeQueryRef": "Indicador em Foco",
               "displayName": "Empresa"
             }
           ]
         }
       }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "21D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "drillFilterOtherVisuals": true
   }

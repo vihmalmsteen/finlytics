@@ -4,10 +4,10 @@
   "position": {
     "x": 24,
     "y": 660,
-    "z": 9000,
+    "z": 8000,
     "height": 396,
     "width": 928,
-    "tabOrder": 9000
+    "tabOrder": 8000
   },
   "visual": {
     "visualType": "clusteredColumnChart",
@@ -133,8 +133,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'FCO, CapEx e fluxo de caixa livre; no ano corrente, últimos 12 meses'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Subtítulo Caixa"
                 }
               }
             }

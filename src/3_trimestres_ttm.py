@@ -12,6 +12,8 @@ uma linha por empresa x data de fim de trimestre x conta padronizada:
 - Contas de saldo (BP): vl_trimestre é o saldo na data; YTD e TTM ficam nulos.
 - Contas derivadas (EBITDA, dívidas, fluxo de caixa livre): calculadas a partir das anteriores,
   em cada uma das três colunas.
+- Valor de mercado (DER_VALOR_MERCADO, saldo na data): ações em circulação da composição do capital
+  (CVM) vezes o fechamento do último pregão do trimestre (B3, 1c_cotacoes_b3.py). Ver valor_de_mercado().
 
 Tudo é feito por datas, não pelo número do trimestre: funciona para exercícios que não
 terminam em dezembro.
@@ -19,6 +21,14 @@ terminam em dezembro.
 Uso:
     python 3_trimestres_ttm.py
 """
+from typing import Iterator
+from pandas._libs.tslibs.timestamps import Timestamp
+from typing import Any, Callable
+from pandas.core.series import Series
+from pandas.core.groupby.generic import DataFrameGroupBy
+from typing import Never
+from pandas.core.frame import DataFrame
+from typing import LiteralString
 import sqlite3
 from pathlib import Path
 
@@ -28,8 +38,8 @@ import pandas as pd
 DB_PATH = Path("demonstrativos_cvm.db")
 TABELA_SAIDA = "fact_trimestral"
 
-DEMONSTRATIVOS_FLUXO = ["DRE", "DFC", "DVA"]
-DOCUMENTO = ["tipo_doc", "cnpj_cia", "dt_refer"]
+DEMONSTRATIVOS_FLUXO: list[str] = ["DRE", "DFC", "DVA"]
+DOCUMENTO: list[str] = ["tipo_doc", "cnpj_cia", "dt_refer"]
 # Um trimestre tem de 90 a 92 dias e um ano de 365 ou 366: a folga absorve calendários
 # fiscais irregulares, mas recusa períodos de 1 ou 6 meses tomados por trimestre.
 DIAS_TRIMESTRE = (85, 95)
@@ -39,7 +49,7 @@ TOLERANCIA = (5000, 0.005)  # R$ 5 mil ou 0,5% do valor, como nas checagens do s
 # Contas derivadas: (id, grupo, nome, ordem, parcelas). Cada parcela é
 # (conta, coeficiente, usar_valor_absoluto, obrigatoria). Parcela opcional ausente conta como
 # zero; obrigatória ausente deixa a derivada nula (lacuna visível em vez de valor subestimado).
-CONTAS_DERIVADAS = [
+CONTAS_DERIVADAS: list[tuple[str, str, str, int, list[tuple[str, int, bool, bool]]]] = [
     ("DER_EBITDA", "Resultado", "EBITDA (EBIT + D&A)", 10, [
         ("DRE_EBIT", 1, False, True),
         ("DVA_DEPREC_AMORT", 1, True, True),  # D&A vem negativo da DVA
@@ -72,15 +82,28 @@ CONTAS_DERIVADAS = [
         ("DFC_FCO", 1, False, True),
         ("DFC_CAPEX", 1, False, True),  # CapEx vem negativo (saída de caixa)
     ]),
+    # Bancos: só existem com as contas do plano BANCO (todas obrigatórias).
+    ("DER_BANCO_MARGEM_FINANCEIRA", "Resultado", "Margem Financeira (Receitas − Despesas da Intermediação)", 70, [
+        ("DRE_BANCO_RECEITA_INTERMEDIACAO", 1, False, True),
+        ("DRE_BANCO_DESPESA_INTERMEDIACAO", 1, False, True),  # despesas vêm negativas
+    ]),
+    ("DER_BANCO_RESULTADO_ANTES_PDD", "Resultado", "Resultado antes da PDD e dos Tributos", 80, [
+        ("DRE_LAIR", 1, False, True),
+        ("DRE_BANCO_PDD", -1, False, True),  # PDD vem negativa: somá-la de volta
+    ]),
 ]
 
-COLUNAS_VALOR = ["vl_trimestre", "vl_acumulado_ano", "vl_ttm"]
-COLUNAS_SAIDA = [
+VALOR_MERCADO = ("DER_VALOR_MERCADO", "Mercado", "Valor de Mercado", 90)
+ARQUIVO_UNITS = Path("referencias") / "units_b3.csv"
+TIPOS_ACAO = ("Ações Ordinárias", "Ações Preferenciais", "Units")
+
+COLUNAS_VALOR: list[str] = ["vl_trimestre", "vl_acumulado_ano", "vl_ttm"]
+COLUNAS_SAIDA: list[str] = [
     "cnpj_cia", "denom_cia", "dt_fim", "ano_fiscal", "trimestre_fiscal", "tipo_doc",
     "demonstrativo_padrao", "conta_padrao_id", *COLUNAS_VALOR, "origem_trimestre",
 ]
 
-DDL_SAIDA = f"""
+DDL_SAIDA: LiteralString = f"""
 DROP TABLE IF EXISTS {TABELA_SAIDA};
 CREATE TABLE {TABELA_SAIDA} (
     cnpj_cia             TEXT NOT NULL,
@@ -101,7 +124,7 @@ CREATE TABLE {TABELA_SAIDA} (
 
 
 def carregar(conn: sqlite3.Connection) -> pd.DataFrame:
-    df = pd.read_sql(
+    df: DataFrame = pd.read_sql(
         """
         SELECT tipo_doc, cnpj_cia, denom_cia, dt_refer, dt_ini_exerc, dt_fim_exerc,
                demonstrativo_padrao, conta_padrao_id, vl_padrao
@@ -121,7 +144,7 @@ def inicio_exercicio(df: pd.DataFrame) -> pd.Series:
     Os acumulados do ano começam no início do exercício; os trimestres isolados do ITR
     começam depois, então o mínimo identifica o exercício.
     """
-    fluxos = df[df["demonstrativo_padrao"].isin(DEMONSTRATIVOS_FLUXO)]
+    fluxos: DataFrame = df[df["demonstrativo_padrao"].isin(DEMONSTRATIVOS_FLUXO)]
     return fluxos.groupby(DOCUMENTO)["dt_ini_exerc"].min().rename("ini_exercicio")
 
 
@@ -136,10 +159,10 @@ def isolar_trimestres(df: pd.DataFrame, ini_doc: pd.Series) -> pd.DataFrame:
     TTM = acumulado atual + último exercício completo − acumulado do mesmo ponto no exercício
     anterior. Usa só números acumulados publicados e não depende de ITRs intermediários.
     """
-    fluxos = df[df["demonstrativo_padrao"].isin(DEMONSTRATIVOS_FLUXO)].join(ini_doc, on=DOCUMENTO)
+    fluxos: DataFrame = df[df["demonstrativo_padrao"].isin(DEMONSTRATIVOS_FLUXO)].join(ini_doc, on=DOCUMENTO)
     duracao = (fluxos["dt_fim_exerc"] - fluxos["dt_ini_exerc"]).dt.days + 1
-    eh_acumulado = fluxos["dt_ini_exerc"] == fluxos["ini_exercicio"]
-    periodo = ["cnpj_cia", "conta_padrao_id", "dt_fim_exerc"]
+    eh_acumulado: DataFrame = fluxos["dt_ini_exerc"] == fluxos["ini_exercicio"]
+    periodo: list[str] = ["cnpj_cia", "conta_padrao_id", "dt_fim_exerc"]
 
     # Só com ~3 meses: há ITRs com "trimestre" de um mês preenchido por engano.
     informados = (
@@ -150,19 +173,19 @@ def isolar_trimestres(df: pd.DataFrame, ini_doc: pd.Series) -> pd.DataFrame:
     )
 
     # Mesmo período em dois documentos: prefere a DFP (anual, auditada). 'DFP' < 'ITR'.
-    ytd = (
+    ytd: DataFrame = (
         fluxos[eh_acumulado]
         .sort_values("tipo_doc")
         .drop_duplicates(["cnpj_cia", "conta_padrao_id", "dt_ini_exerc", "dt_fim_exerc"])
         .sort_values(["cnpj_cia", "conta_padrao_id", "dt_ini_exerc", "dt_fim_exerc"])
     )
-    por_exercicio = ytd.groupby(["cnpj_cia", "conta_padrao_id", "dt_ini_exerc"])
-    fim_anterior = por_exercicio["dt_fim_exerc"].shift()
-    inicio_trimestre = (fim_anterior + pd.Timedelta(days=1)).fillna(ytd["dt_ini_exerc"])
-    dias = (ytd["dt_fim_exerc"] - inicio_trimestre).dt.days + 1
+    por_exercicio: DataFrameGroupBy = ytd.groupby(["cnpj_cia", "conta_padrao_id", "dt_ini_exerc"])
+    fim_anterior: Series = por_exercicio["dt_fim_exerc"].shift()
+    inicio_trimestre: Never = (fim_anterior + pd.Timedelta(days=1)).fillna(ytd["dt_ini_exerc"])
+    dias: Never = (ytd["dt_fim_exerc"] - inicio_trimestre).dt.days + 1
     # Sem o acumulado anterior (ex.: ITR faltando), a diferença cobriria mais de um trimestre:
     # fica nula em vez de errada.
-    diferenca = (ytd["vl_padrao"] - por_exercicio["vl_padrao"].shift().fillna(0)).where(
+    diferenca: DataFrame = (ytd["vl_padrao"] - por_exercicio["vl_padrao"].shift().fillna(0)).where(
         dias.between(*DIAS_TRIMESTRE)
     )
     ytd = ytd.assign(vl_acumulado_ano=ytd["vl_padrao"], vl_diferenca=diferenca)
@@ -178,7 +201,7 @@ def isolar_trimestres(df: pd.DataFrame, ini_doc: pd.Series) -> pd.DataFrame:
     )
 
     # TTM. Compara por mês (não por dia) para não perder exercícios que terminam em fevereiro.
-    mes = lambda serie: serie.dt.to_period("M")  # noqa: E731
+    mes: Callable[[Any], Any] = lambda serie: serie.dt.to_period("M")  # noqa: E731
     ytd = ytd.assign(
         mes_ini=mes(ytd["dt_ini_exerc"]),
         mes_fim=mes(ytd["dt_fim_exerc"]),
@@ -186,8 +209,8 @@ def isolar_trimestres(df: pd.DataFrame, ini_doc: pd.Series) -> pd.DataFrame:
         mes_fim_ant=mes(ytd["dt_fim_exerc"] - pd.DateOffset(years=1)),
         ano_completo=((ytd["dt_fim_exerc"] - ytd["dt_ini_exerc"]).dt.days + 1).between(*DIAS_ANO),
     )
-    chave_conta = ["cnpj_cia", "conta_padrao_id"]
-    acumulado_ant = ytd[chave_conta + ["mes_ini", "mes_fim", "vl_acumulado_ano"]].rename(
+    chave_conta: list[str] = ["cnpj_cia", "conta_padrao_id"]
+    acumulado_ant: DataFrame = ytd[chave_conta + ["mes_ini", "mes_fim", "vl_acumulado_ano"]].rename(
         columns={"mes_ini": "mes_ini_ant", "mes_fim": "mes_fim_ant", "vl_acumulado_ano": "vl_acumulado_ant"}
     )
     anual_ant = ytd.loc[ytd["ano_completo"], chave_conta + ["mes_ini", "vl_acumulado_ano"]].rename(
@@ -208,7 +231,7 @@ def isolar_trimestres(df: pd.DataFrame, ini_doc: pd.Series) -> pd.DataFrame:
 
 
 def saldos_balanco(df: pd.DataFrame, ini_doc: pd.Series) -> pd.DataFrame:
-    bp = df[df["demonstrativo_padrao"] == "BP"].join(ini_doc, on=DOCUMENTO)
+    bp: DataFrame = df[df["demonstrativo_padrao"] == "BP"].join(ini_doc, on=DOCUMENTO)
     bp = bp.sort_values("tipo_doc").drop_duplicates(["cnpj_cia", "conta_padrao_id", "dt_fim_exerc"])
     return bp.assign(vl_trimestre=bp["vl_padrao"], vl_acumulado_ano=np.nan, vl_ttm=np.nan, origem_trimestre="SALDO")
 
@@ -222,26 +245,83 @@ def rotular_periodo(base: pd.DataFrame) -> pd.DataFrame:
 
 
 def calcular_derivadas(base: pd.DataFrame) -> pd.DataFrame:
-    chave = ["cnpj_cia", "dt_fim"]
-    rotulos = base.drop_duplicates(chave)[chave + ["denom_cia", "ano_fiscal", "trimestre_fiscal"]]
-    largas = {
+    chave: list[str] = ["cnpj_cia", "dt_fim"]
+    rotulos: DataFrame = base.drop_duplicates(chave)[chave + ["denom_cia", "ano_fiscal", "trimestre_fiscal"]]
+    largas: dict[str, DataFrame] = {
         coluna: base.pivot_table(index=chave, columns="conta_padrao_id", values=coluna, aggfunc="first")
         for coluna in COLUNAS_VALOR
     }
-    resultados = []
+    resultados: list[Any] = []
     for conta_id, _grupo, _nome, _ordem, parcelas in CONTAS_DERIVADAS:
-        colunas = {}
+        colunas: dict[Any, Any] = {}
         for coluna, larga in largas.items():
-            total = pd.Series(0.0, index=larga.index)
+            total: Series[Timestamp] = pd.Series(0.0, index=larga.index)
             for conta, coeficiente, usar_abs, obrigatoria in parcelas:
-                valores = larga[conta] if conta in larga else pd.Series(np.nan, index=larga.index)
+                valores: DataFrame | Series[Timestamp] = larga[conta] if conta in larga else pd.Series(np.nan, index=larga.index)
                 valores = valores.abs() if usar_abs else valores
                 total = total + coeficiente * (valores if obrigatoria else valores.fillna(0))
             colunas[coluna] = total
-        derivada = pd.DataFrame(colunas).dropna(how="all").reset_index()
+        derivada: DataFrame = pd.DataFrame(colunas).dropna(how="all").reset_index()
         resultados.append(derivada.assign(conta_padrao_id=conta_id))
     derivadas = pd.concat(resultados, ignore_index=True).merge(rotulos, on=chave, how="left")
     return derivadas.assign(demonstrativo_padrao="DERIVADA", tipo_doc=None, origem_trimestre=None)
+
+
+def valor_de_mercado(conn: sqlite3.Connection, base: pd.DataFrame) -> pd.DataFrame:
+    """Valor de mercado por empresa e fim de trimestre (calendário), em linhas de fact_trimestral.
+
+    Ações em circulação (integralizadas − tesouraria, ON e PN) do documento da data vezes o preço de
+    cada classe: o fechamento do papel mais líquido da classe no trimestre; sem cotação própria, a
+    unit dividida pelas ações por unit (referencias/units_b3.csv) ou o preço da outra classe.
+    A CVM publica a quantidade em ações ou em milhares de ações, sem dizer qual: fica a escala
+    (1 ou 1.000) que deixa o P/VP (sem PL positivo, o preço sobre a receita) mais perto de 1. A
+    alternativa erra por um fator de 1.000, então a escolha só falharia com P/VP real abaixo de
+    0,03 ou acima de 30. Sem as tabelas de cotações e composição, não calcula nada.
+    """
+    existentes = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    if not {"cotacoes_trimestre", "composicao_capital", "valores_mobiliarios"} <= existentes:
+        return pd.DataFrame(columns=COLUNAS_SAIDA)
+    tickers = pd.read_sql(
+        f"SELECT DISTINCT CNPJ_CIA AS cnpj_cia, UPPER(TRIM(CODIGO_NEGOCIACAO)) AS ticker FROM valores_mobiliarios "
+        f"WHERE MERCADO = 'Bolsa' AND VALOR_MOBILIARIO IN ({', '.join('?' for _ in TIPOS_ACAO)})", conn, params=TIPOS_ACAO)
+    raizes = tickers.assign(raiz=tickers["ticker"].str[:4]).drop_duplicates(["raiz"])[["raiz", "cnpj_cia"]]
+    cot = pd.read_sql("SELECT ticker, raiz, dt_fim, preco, volume FROM cotacoes_trimestre", conn, parse_dates=["dt_fim"]).merge(raizes, on="raiz")
+    sufixo = cot["ticker"].str[4:]
+    cot["classe"] = sufixo.map(lambda s: "ON" if s == "3" else "PN" if s in ("4", "5", "6", "7", "8") else "UNIT" if s == "11" else None)
+    units = pd.read_csv(ARQUIVO_UNITS, sep=";", dtype={"acoes_por_unit": float}) if ARQUIVO_UNITS.exists() else pd.DataFrame(columns=["ticker", "acoes_por_unit"])
+    cot = cot.merge(units[["ticker", "acoes_por_unit"]], on="ticker", how="left")
+    cot = cot[cot["classe"].notna() & ((cot["classe"] != "UNIT") | cot["acoes_por_unit"].notna())]
+    cot.loc[cot["classe"] == "UNIT", "preco"] = cot["preco"] / cot["acoes_por_unit"]
+    mais_liquido = cot.sort_values("volume").drop_duplicates(["cnpj_cia", "dt_fim", "classe"], keep="last")
+    precos = mais_liquido.pivot_table(index=["cnpj_cia", "dt_fim"], columns="classe", values="preco", aggfunc="first")
+    precos = precos.reindex(columns=["ON", "PN", "UNIT"])
+
+    comp = pd.read_sql("SELECT * FROM composicao_capital", conn, parse_dates=["DT_REFER"])
+    comp = comp.sort_values(["TIPO_DOC", "VERSAO"]).drop_duplicates(["CNPJ_CIA", "DT_REFER"], keep="last")  # DFP vence ITR
+    comp = comp.rename(columns={"CNPJ_CIA": "cnpj_cia", "DT_REFER": "dt_fim"}).set_index(["cnpj_cia", "dt_fim"])
+    on = (comp["QT_ACAO_ORDIN_CAP_INTEGR"].fillna(0) - comp["QT_ACAO_ORDIN_TESOURO"].fillna(0)).clip(lower=0)
+    pn = (comp["QT_ACAO_PREF_CAP_INTEGR"].fillna(0) - comp["QT_ACAO_PREF_TESOURO"].fillna(0)).clip(lower=0)
+    m = pd.DataFrame({"on": on, "pn": pn}).join(precos, how="inner")
+    preco_on = m["ON"].fillna(m["UNIT"]).fillna(m["PN"])
+    preco_pn = m["PN"].fillna(m["UNIT"]).fillna(m["ON"])
+    bruto = m["on"] * preco_on.fillna(0) + m["pn"] * preco_pn.fillna(0)
+    bruto = bruto[bruto > 0]
+
+    valores = base.pivot_table(index=["cnpj_cia", "dt_fim"], columns="conta_padrao_id", values="vl_trimestre", aggfunc="first")
+    ttm = base.pivot_table(index=["cnpj_cia", "dt_fim"], columns="conta_padrao_id", values="vl_ttm", aggfunc="first")
+    pl = (valores.get("BP_PATRIMONIO_LIQUIDO") - valores.get("BP_PL_NAO_CONTROLADORES", 0).fillna(0)).reindex(bruto.index)
+    receita = ttm.get("DRE_RECEITA_LIQUIDA").reindex(bruto.index) if "DRE_RECEITA_LIQUIDA" in ttm else pd.Series(np.nan, index=bruto.index)
+    referencia = pl.where(pl > 0, receita.where(receita > 0))
+    distancia = lambda escala: (np.log10(bruto * escala / referencia)).abs()
+    escala = pd.Series(np.where(distancia(1000) < distancia(1), 1000.0, 1.0), index=bruto.index).where(referencia.notna())
+    moda = escala.groupby(level="cnpj_cia").agg(lambda s: s.mode().iloc[0] if s.notna().any() else 1.0)
+    escala = escala.fillna(pd.Series(escala.index.get_level_values("cnpj_cia"), index=escala.index).map(moda)).fillna(1.0)
+    valor = (bruto * escala).rename("vl_trimestre").reset_index()
+
+    rotulos = base.drop_duplicates(["cnpj_cia", "dt_fim"])[["cnpj_cia", "dt_fim", "denom_cia", "ano_fiscal", "trimestre_fiscal"]]
+    valor = valor.merge(rotulos, on=["cnpj_cia", "dt_fim"], how="inner")
+    return valor.assign(conta_padrao_id=VALOR_MERCADO[0], demonstrativo_padrao="DERIVADA", tipo_doc=None,
+                        vl_acumulado_ano=np.nan, vl_ttm=np.nan, origem_trimestre=None)[COLUNAS_SAIDA]
 
 
 def taxa_reapresentacao(fluxos: pd.DataFrame) -> tuple[int, int]:
@@ -250,9 +330,9 @@ def taxa_reapresentacao(fluxos: pd.DataFrame) -> tuple[int, int]:
     Não bater indica que a empresa reapresentou um trimestre anterior do mesmo ano: é por
     isso que o informado tem preferência.
     """
-    ambos = fluxos.dropna(subset=["vl_informado", "vl_diferenca"])
-    diferenca = (ambos["vl_informado"] - ambos["vl_diferenca"]).abs()
-    limite = (ambos["vl_informado"].abs() * TOLERANCIA[1]).clip(lower=TOLERANCIA[0])
+    ambos: DataFrame = fluxos.dropna(subset=["vl_informado", "vl_diferenca"])
+    diferenca: DataFrame = (ambos["vl_informado"] - ambos["vl_diferenca"]).abs()
+    limite: DataFrame = (ambos["vl_informado"].abs() * TOLERANCIA[1]).clip(lower=TOLERANCIA[0])
     return len(ambos), int((diferenca > limite).sum())
 
 
@@ -261,20 +341,21 @@ def main() -> None:
         raise FileNotFoundError(f"Banco SQLite não encontrado em: {DB_PATH.resolve()}")
 
     with sqlite3.connect(DB_PATH, autocommit=False) as conn:
-        df = carregar(conn)
-        ini_doc = inicio_exercicio(df)
-        fluxos = isolar_trimestres(df, ini_doc)
-        saldos = saldos_balanco(df, ini_doc)
+        df: DataFrame = carregar(conn)
+        ini_doc: Series = inicio_exercicio(df)
+        fluxos: DataFrame = isolar_trimestres(df, ini_doc)
+        saldos: DataFrame = saldos_balanco(df, ini_doc)
 
-        base = rotular_periodo(pd.concat([fluxos, saldos], ignore_index=True))
-        nomes_atuais = df.sort_values("dt_refer").groupby("cnpj_cia")["denom_cia"].last()
+        base: DataFrame = rotular_periodo(pd.concat([fluxos, saldos], ignore_index=True))
+        nomes_atuais: Series = df.sort_values("dt_refer").groupby("cnpj_cia")["denom_cia"].last()
         base = base.assign(dt_fim=base["dt_fim_exerc"], denom_cia=base["cnpj_cia"].map(nomes_atuais))
-        derivadas = calcular_derivadas(base)
-        saida = pd.concat([base[COLUNAS_SAIDA], derivadas[COLUNAS_SAIDA]], ignore_index=True)
+        derivadas: DataFrame = calcular_derivadas(base)
+        mercado: DataFrame = valor_de_mercado(conn, base)
+        saida: DataFrame = pd.concat([base[COLUNAS_SAIDA], derivadas[COLUNAS_SAIDA], mercado], ignore_index=True)
         saida["dt_fim"] = saida["dt_fim"].dt.strftime("%Y-%m-%d")
 
         conn.executescript(DDL_SAIDA)
-        linhas = saida.astype(object).where(saida.notna(), None).itertuples(index=False, name=None)
+        linhas: Iterator[tuple[Any, ...]] = saida.astype(object).where(saida.notna(), None).itertuples(index=False, name=None)
         conn.executemany(
             f"INSERT INTO {TABELA_SAIDA} ({', '.join(COLUNAS_SAIDA)}) "
             f"VALUES ({', '.join('?' for _ in COLUNAS_SAIDA)})",
@@ -291,20 +372,21 @@ def main() -> None:
                 nome_exibicao  = excluded.nome_exibicao,
                 ordem_exibicao = excluded.ordem_exibicao
             """,
-            [(conta_id, grupo, nome, ordem) for conta_id, grupo, nome, ordem, _ in CONTAS_DERIVADAS],
+            [(conta_id, grupo, nome, ordem) for conta_id, grupo, nome, ordem, _ in CONTAS_DERIVADAS] + [VALOR_MERCADO],
         )
         conn.commit()
 
     comparados, reapresentados = taxa_reapresentacao(fluxos)
-    origem = fluxos["origem_trimestre"].value_counts() / len(fluxos)
+    origem: Never = fluxos["origem_trimestre"].value_counts() / len(fluxos)
     print(f"{TABELA_SAIDA}: {len(saida)} linhas, {saida['cnpj_cia'].nunique()} empresas.")
     print(f"\nContas de fluxo (DRE, DFC, DVA): {len(fluxos)} períodos acumulados lidos")
     print(f"  trimestre isolado informado pela empresa:   {origem.get('INFORMADO', 0):7.2%}")
     print(f"  trimestre isolado por diferença de YTD:     {origem.get('DIFERENCA_YTD', 0):7.2%}")
     print(f"  sem trimestre isolado (ITR anterior falta): {fluxos['origem_trimestre'].isna().mean():7.2%}")
     print(f"  com TTM:                                    {fluxos['vl_ttm'].notna().mean():7.2%}")
-    taxa = reapresentados / comparados if comparados else 0.0
+    taxa: float = reapresentados / comparados if comparados else 0.0
     print(f"  trimestres afetados por reapresentação de trimestre anterior: {taxa:.2%} de {comparados}")
+    print(f"\nValor de mercado: {len(mercado)} empresa-trimestres de {mercado['cnpj_cia'].nunique()} empresas.")
     print("\nContas derivadas (linhas com algum valor):")
     for conta_id, *_ in CONTAS_DERIVADAS:
         print(f"  {conta_id:<28} {int((derivadas['conta_padrao_id'] == conta_id).sum()):>6}")

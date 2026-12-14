@@ -4,10 +4,10 @@
   "position": {
     "x": 339,
     "y": 104,
-    "z": 2000,
+    "z": 1000,
     "height": 128,
     "width": 299,
-    "tabOrder": 2000
+    "tabOrder": 1000
   },
   "visual": {
     "visualType": "card",
@@ -23,17 +23,59 @@
                       "Entity": "fato_contas"
                     }
                   },
-                  "Property": "EBITDA TTM"
+                  "Property": "EBITDA ou Resultado antes da PDD TTM"
                 }
               },
-              "queryRef": "fato_contas.EBITDA TTM",
-              "nativeQueryRef": "EBITDA TTM",
+              "queryRef": "fato_contas.EBITDA ou Resultado antes da PDD TTM",
+              "nativeQueryRef": "EBITDA ou Resultado antes da PDD TTM",
               "displayName": "EBITDA (TTM)"
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Título KPI EBITDA"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

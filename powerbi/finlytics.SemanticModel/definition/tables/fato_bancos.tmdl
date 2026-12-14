@@ -1,0 +1,338 @@
+/// Métricas da camada de bancos por banco e trimestre (IF.data; ver 1b_bancos_ifdata.py).
+table fato_bancos
+	lineageTag: 622d5b2a-fbf1-466f-8cfa-ebce38b7d367
+
+	/// Valor da métrica na última data de cada banco no contexto; com vários bancos, a mediana entre eles. Exige uma única métrica.
+	measure 'Métrica Banco' =
+			VAR PorBanco =
+			    ADDCOLUMNS(
+			        VALUES(fato_bancos[cod_inst]),
+			        "@valor",
+			            VAR UltimaData = CALCULATE(MAX(fato_bancos[dt_fim]))
+			            RETURN CALCULATE(SUM(fato_bancos[valor]), fato_bancos[dt_fim] = UltimaData)
+			    )
+			RETURN
+			    IF(HASONEVALUE(dim_metrica_banco[metrica_id]), MEDIANX(PorBanco, [@valor]))
+		displayFolder: Bancos
+		lineageTag: 231099c5-24e1-45ec-9ee7-4d230ddc77fc
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_metrica_banco[unidade]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Auxiliar: soma da métrica (de porte, em R$) entre os bancos do contexto na data de referência (última data do contexto).
+	measure 'Soma Bancos na Data' =
+			VAR DataRef = MAX(fato_bancos[dt_fim])
+			RETURN
+			    IF(HASONEVALUE(dim_metrica_banco[metrica_id]),
+			        CALCULATE(SUM(fato_bancos[valor]), fato_bancos[dt_fim] = DataRef))
+		formatString: #,0
+		isHidden
+		displayFolder: Bancos
+		lineageTag: bb01bec2-b091-46c2-b4d7-dc1146fe4a3c
+
+	/// Soma do ativo total dos bancos do contexto na data de referência.
+	measure 'Ativo Total Bancos' = CALCULATE([Soma Bancos na Data], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "ATIVO")
+		formatString: #,0
+		displayFolder: Bancos
+		lineageTag: dc6f433b-7e5e-436b-8c25-926276620dbc
+
+	/// Soma da carteira de crédito dos bancos do contexto na data de referência.
+	measure 'Carteira de Crédito Bancos' = CALCULATE([Soma Bancos na Data], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "CARTEIRA")
+		formatString: #,0
+		displayFolder: Bancos
+		lineageTag: cfb6323d-9fc9-4a12-8bef-4a1caaa0ba1d
+
+	/// Soma do lucro líquido dos últimos 12 meses dos bancos do contexto na data de referência.
+	measure 'Lucro TTM Bancos' = CALCULATE([Soma Bancos na Data], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "LUCRO_TTM")
+		formatString: #,0
+		displayFolder: Bancos
+		lineageTag: 6771dd72-b73f-4a24-b1f1-f7b51557cf8a
+
+	/// Ativo dos bancos do contexto sobre o ativo de todo o universo da camada (S1 a S4 e listados).
+	measure 'Participação no Ativo' = DIVIDE([Ativo Total Bancos], CALCULATE([Ativo Total Bancos], REMOVEFILTERS(dim_banco)))
+		formatString: 0.0%
+		displayFolder: Bancos
+		lineageTag: dde3bdee-5c99-44c5-ba17-c09cf82e0185
+
+	/// Carteira de crédito dos bancos do contexto sobre a do universo da camada.
+	measure 'Participação na Carteira' = DIVIDE([Carteira de Crédito Bancos], CALCULATE([Carteira de Crédito Bancos], REMOVEFILTERS(dim_banco)))
+		formatString: 0.0%
+		displayFolder: Bancos
+		lineageTag: 29b4dc91-c875-4d6f-b7b3-cfcfd23ca829
+
+	/// Bancos com balanço na data de referência.
+	measure 'Bancos na Data' =
+			VAR DataRef = MAX(fato_bancos[dt_fim])
+			RETURN
+			    CALCULATE(DISTINCTCOUNT(fato_bancos[cod_inst]), REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "ATIVO", fato_bancos[dt_fim] = DataRef)
+		formatString: #,0
+		displayFolder: Bancos
+		lineageTag: a5f94747-faf2-4458-94e4-ca6ecfa4d8ba
+
+	/// Auxiliar: posição do banco por ativo total entre os da seleção (1 = maior).
+	measure 'Posição no Ativo' = IF(NOT ISBLANK([Ativo Total Bancos]), RANKX(ALLSELECTED(dim_banco[nome]), [Ativo Total Bancos], , DESC, Dense))
+		formatString: #,0
+		isHidden
+		displayFolder: Bancos
+		lineageTag: f35fca4a-9742-40f5-9b30-09a63d9d2637
+
+	/// Índice de Basileia; com vários bancos, a mediana.
+	measure 'Basileia (bancos)' = CALCULATE([Métrica Banco], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "BASILEIA")
+		formatString: 0.0%
+		displayFolder: Bancos
+		lineageTag: 36317100-1b2b-4467-a10c-1a85d6cb826f
+
+	/// Índice de capital principal; com vários bancos, a mediana.
+	measure 'Capital Principal (bancos)' = CALCULATE([Métrica Banco], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "CAPITAL_PRINCIPAL")
+		formatString: 0.0%
+		displayFolder: Bancos
+		lineageTag: 98429a75-aeb3-4ce3-a89b-8152c4032be2
+
+	/// ROE pelo IF.data; com vários bancos, a mediana.
+	measure 'ROE (bancos)' = CALCULATE([Métrica Banco], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "ROE")
+		formatString: 0.0%
+		displayFolder: Bancos
+		lineageTag: 3a5c3e62-07e7-4ab8-b3df-3f1a469eb191
+
+	/// Margem financeira sobre o ativo; com vários bancos, a mediana.
+	measure 'NIM (bancos)' = CALCULATE([Métrica Banco], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "NIM")
+		formatString: 0.0%
+		displayFolder: Bancos
+		lineageTag: 867cc7dc-bde1-414c-b266-68de0a4d24ed
+
+	/// Índice de eficiência; com vários bancos, a mediana.
+	measure 'Eficiência (bancos)' = CALCULATE([Métrica Banco], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "EFICIENCIA")
+		formatString: 0.0%
+		displayFolder: Bancos
+		lineageTag: de304180-0e63-4d9b-a276-6c118006be3f
+
+	/// Custo do crédito; com vários bancos, a mediana.
+	measure 'Custo do Crédito (bancos)' = CALCULATE([Métrica Banco], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "CUSTO_CREDITO")
+		formatString: 0.0%
+		displayFolder: Bancos
+		lineageTag: 55303870-cdb3-4340-869d-4bffb51c0e7f
+
+	/// Inadimplência (desde 2025); com vários bancos, a mediana.
+	measure 'Inadimplência (bancos)' = CALCULATE([Métrica Banco], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = "INADIMPLENCIA")
+		formatString: 0.0%
+		displayFolder: Bancos
+		lineageTag: d6260a43-9a22-4ee1-ab4c-d8b97b116f70
+
+	/// Mediana da métrica entre os bancos do(s) segmento(s) em contexto, ignorando o filtro de banco.
+	measure 'Mediana do Segmento (bancos)' =
+			CALCULATE(
+			    [Métrica Banco],
+			    REMOVEFILTERS(dim_banco),
+			    TREATAS(VALUES(dim_banco[segmento]), dim_banco[segmento])
+			)
+		displayFolder: Bancos
+		lineageTag: 9f849e7b-6b81-4ded-b43e-c372cf0f49af
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_metrica_banco[unidade]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Mediana da métrica entre todos os bancos da camada.
+	measure 'Mediana do Sistema (bancos)' = CALCULATE([Métrica Banco], REMOVEFILTERS(dim_banco))
+		displayFolder: Bancos
+		lineageTag: a1e363c5-6aed-451e-a418-f7c7c6fe2cfa
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_metrica_banco[unidade]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Posição do banco no segmento (1º = melhor, pela polaridade) e número de bancos com a métrica.
+	measure 'Posição no Segmento (bancos)' =
+			VAR Valor = [Métrica Banco]
+			VAR Polaridade = SELECTEDVALUE(dim_metrica_banco[polaridade], 1)
+			VAR Pares =
+			    FILTER(
+			        ADDCOLUMNS(
+			            CALCULATETABLE(VALUES(dim_banco[cod_inst]), REMOVEFILTERS(dim_banco), TREATAS(VALUES(dim_banco[segmento]), dim_banco[segmento])),
+			            "@valor",
+			                VAR Banco = dim_banco[cod_inst]
+			                RETURN CALCULATE([Métrica Banco], REMOVEFILTERS(dim_banco), dim_banco[cod_inst] = Banco)
+			        ),
+			        NOT ISBLANK([@valor])
+			    )
+			VAR Melhores = COUNTROWS(FILTER(Pares, IF(Polaridade = -1, [@valor] < Valor, [@valor] > Valor)))
+			RETURN
+			    IF(
+			        HASONEVALUE(dim_banco[cod_inst]) && HASONEVALUE(dim_metrica_banco[metrica_id]) && NOT ISBLANK(Valor) && Polaridade <> 0,
+			        FORMAT(Melhores + 1, "0") & "º de " & FORMAT(COUNTROWS(Pares), "0")
+			    )
+		displayFolder: Bancos
+		lineageTag: 263caab0-73fc-4656-ab87-357d9d564684
+
+	/// Verde se o banco está melhor que a mediana do segmento (pela polaridade), vermelho se pior.
+	measure 'Cor vs Segmento (bancos)' =
+			VAR Valor = [Métrica Banco]
+			VAR Mediana = [Mediana do Segmento (bancos)]
+			VAR Polaridade = SELECTEDVALUE(dim_metrica_banco[polaridade], 0)
+			RETURN
+			    SWITCH(
+			        TRUE(),
+			        ISBLANK(Valor) || ISBLANK(Mediana) || NOT HASONEVALUE(dim_banco[cod_inst]), BLANK(),
+			        Polaridade = 0 || Valor = Mediana, "#9c9c9c",
+			        (Valor - Mediana) * Polaridade > 0, "#53c556",
+			        "#eb6263"
+			    )
+		isHidden
+		displayFolder: Bancos
+		lineageTag: b26a79ad-05d6-46b0-b1ec-c4b41ab90b75
+
+	/// Segmento prudencial do banco selecionado (grupo de comparação).
+	measure 'Segmento do Banco' = SELECTEDVALUE(dim_banco[segmento], "Selecione um banco")
+		displayFolder: Bancos
+		lineageTag: 86b0b834-4ad1-4dc8-8a9f-305d21f29ded
+
+	/// Auxiliar: métrica em foco nas páginas de bancos (a escolhida no filtro Métrica ou clicada na tabela; sem escolha, ROE ou a primeira do grupo filtrado).
+	measure 'ID Métrica Banco em Foco' =
+			VAR Padrao =
+			    IF(
+			        "ROE" IN VALUES(dim_metrica_banco[metrica_id]),
+			        "ROE",
+			        MAXX(TOPN(1, dim_metrica_banco, dim_metrica_banco[ordem], ASC), dim_metrica_banco[metrica_id])
+			    )
+			RETURN
+			    IF(HASONEVALUE(dim_metrica_banco[metrica_id]), VALUES(dim_metrica_banco[metrica_id]), Padrao)
+		isHidden
+		displayFolder: Bancos
+		lineageTag: a28c0c61-11e8-4988-ba1e-d990b50b4358
+
+	/// Nome da métrica em foco.
+	measure 'Métrica Banco em Foco Nome' = LOOKUPVALUE(dim_metrica_banco[nome], dim_metrica_banco[metrica_id], [ID Métrica Banco em Foco])
+		displayFolder: Bancos
+		lineageTag: 223e357c-a425-429c-975d-e382d1cd7856
+
+	/// Métrica em foco: valor do banco; com vários bancos, a mediana.
+	measure 'Valor Banco em Foco' =
+			VAR Foco = [ID Métrica Banco em Foco]
+			RETURN
+			    CALCULATE([Métrica Banco], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = Foco)
+		displayFolder: Bancos
+		lineageTag: 30db7d6f-268b-4ce3-b4cf-241fe9b20825
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_metrica_banco[unidade], dim_metrica_banco[metrica_id], [ID Métrica Banco em Foco]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Mediana do segmento na métrica em foco.
+	measure 'Mediana do Segmento em Foco (bancos)' =
+			VAR Foco = [ID Métrica Banco em Foco]
+			RETURN
+			    CALCULATE([Mediana do Segmento (bancos)], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = Foco)
+		displayFolder: Bancos
+		lineageTag: d34280b8-d619-4b48-b127-21a41ed314ed
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_metrica_banco[unidade], dim_metrica_banco[metrica_id], [ID Métrica Banco em Foco]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Mediana de todos os bancos da camada na métrica em foco.
+	measure 'Mediana do Sistema em Foco (bancos)' =
+			VAR Foco = [ID Métrica Banco em Foco]
+			RETURN
+			    CALCULATE([Mediana do Sistema (bancos)], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = Foco)
+		displayFolder: Bancos
+		lineageTag: 5ce94751-7455-4281-9079-c4ab8f5feead
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_metrica_banco[unidade], dim_metrica_banco[metrica_id], [ID Métrica Banco em Foco]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Posição do banco no segmento na métrica em foco.
+	measure 'Posição em Foco (bancos)' =
+			VAR Foco = [ID Métrica Banco em Foco]
+			RETURN
+			    CALCULATE([Posição no Segmento (bancos)], REMOVEFILTERS(dim_metrica_banco), dim_metrica_banco[metrica_id] = Foco)
+		displayFolder: Bancos
+		lineageTag: 96c149c2-f43f-4546-842e-974164d06f9e
+
+	/// Ranking da página Banco vs. pares (eixo em dim_banco_ranking): valor do banco do eixo na métrica em foco, ignorando a segmentação Banco.
+	measure 'Valor no Ranking de Bancos' = CALCULATE([Valor Banco em Foco], REMOVEFILTERS(dim_banco[nome]))
+		isHidden
+		displayFolder: Bancos
+		lineageTag: 75af8646-8fd5-46a5-b526-8ea7afa97462
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_metrica_banco[unidade], dim_metrica_banco[metrica_id], [ID Métrica Banco em Foco]), "%", "0.0%", "R$", "#,0", "0.00""x""")
+
+	/// Filtro do ranking: 1 para os bancos do mesmo segmento do banco escolhido (todos, sem banco escolhido).
+	measure 'Mostrar no Ranking de Bancos' =
+			VAR SegmentoEscolhido = CALCULATE(SELECTEDVALUE(dim_banco[segmento]), ALLSELECTED(dim_banco))
+			VAR SegmentoLinha = CALCULATE(SELECTEDVALUE(dim_banco[segmento]), REMOVEFILTERS(dim_banco[nome]))
+			RETURN
+			    IF(NOT ISBLANK([Valor no Ranking de Bancos]) && (ISBLANK(SegmentoEscolhido) || SegmentoLinha = SegmentoEscolhido), 1)
+		formatString: 0
+		isHidden
+		displayFolder: Bancos
+		lineageTag: a4a9bf8e-c4d5-4cf4-8a52-860bbda5809f
+
+	/// Azul no banco escolhido, cinza nos demais (todos azuis sem banco escolhido).
+	measure 'Cor do Banco Escolhido' = IF(NOT ISFILTERED(dim_banco[nome]) || NOT ISEMPTY(dim_banco), "#338ced", "#707070")
+		isHidden
+		displayFolder: Bancos
+		lineageTag: 69c5bf5d-4a58-47b5-95d5-3dce8e020477
+
+	/// Título do ranking da página Banco vs. pares.
+	measure 'Título Ranking Bancos em Foco' = "Ranking do segmento: " & [Métrica Banco em Foco Nome]
+		isHidden
+		displayFolder: Bancos
+		lineageTag: d0e7285f-b952-4d24-8c2f-f0a7d71ef224
+
+	/// Título do gráfico de evolução da página Banco vs. pares.
+	measure 'Título Evolução Banco em Foco' = "Banco vs. segmento e sistema: " & [Métrica Banco em Foco Nome]
+		isHidden
+		displayFolder: Bancos
+		lineageTag: 1de56100-470d-4c06-bae5-e0ccc8ea5241
+
+	/// Título do gráfico por segmento da página Bancos.
+	measure 'Título Segmentos em Foco' = "Mediana por segmento: " & [Métrica Banco em Foco Nome]
+		isHidden
+		displayFolder: Bancos
+		lineageTag: dc7e70bb-757e-43f7-a530-203c34446328
+
+	/// Ativo total dos bancos do contexto na data de referência, em R$ bilhões (matrizes).
+	measure 'Ativo Total Bancos (R$ bi)' = DIVIDE([Ativo Total Bancos], 1e9)
+		formatString: #,0.0
+		displayFolder: Bancos
+		lineageTag: 00ab84ad-38ab-4438-b1ab-7d9b1c19ee84
+
+	column cod_inst
+		dataType: string
+		isHidden
+		lineageTag: c83c3cf1-f5d1-46f4-9563-3f2a6fc0cf3c
+		summarizeBy: none
+		sourceColumn: cod_inst
+
+		annotation SummarizationSetBy = Automatic
+
+	column dt_fim
+		dataType: dateTime
+		isHidden
+		formatString: Short Date
+		lineageTag: c154f18e-1291-4d9e-82ea-500f52691449
+		summarizeBy: none
+		sourceColumn: dt_fim
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column metrica_id
+		dataType: string
+		isHidden
+		lineageTag: cd51d311-fea7-424e-b8a8-02355e47afe7
+		summarizeBy: none
+		sourceColumn: metrica_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column valor
+		dataType: double
+		isHidden
+		lineageTag: 47cc0ff6-fb95-46a4-a225-74c0d9039d2e
+		summarizeBy: sum
+		sourceColumn: valor
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fato_bancos = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "fato_bancos.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

@@ -97,7 +97,7 @@ table fato_indicadores
 	measure 'Mediana do Subsetor' =
 			CALCULATE(
 			    [Indicador],
-			    REMOVEFILTERS(dim_empresa),
+			    ALLEXCEPT(dim_empresa, dim_empresa[plano_contas]),
 			    TREATAS(VALUES(dim_empresa[subsetor]), dim_empresa[subsetor])
 			)
 		displayFolder: Benchmark
@@ -105,9 +105,8 @@ table fato_indicadores
 
 		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_indicador[unidade]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
 
-	/// Mediana do índice entre todas as empresas da base, ignorando filtros de empresa e setor.
-	measure 'Mediana do Mercado' =
-			CALCULATE([Indicador], REMOVEFILTERS(dim_empresa))
+	/// Mediana do índice entre todas as empresas da base, ignorando filtros de empresa e setor. As medianas de benchmark mantêm só o filtro de plano de contas (ALLEXCEPT): nas páginas que tiram os bancos (Mercado, Empresa vs. Mercado), eles ficam fora também das medianas.
+	measure 'Mediana do Mercado' = CALCULATE([Indicador], ALLEXCEPT(dim_empresa, dim_empresa[plano_contas]))
 		displayFolder: Benchmark
 		lineageTag: 31d9401f-fc18-5229-8194-e9cc0f6895c9
 
@@ -120,10 +119,10 @@ table fato_indicadores
 			VAR Pares =
 			    FILTER(
 			        ADDCOLUMNS(
-			            CALCULATETABLE(VALUES(dim_empresa[cnpj_cia]), REMOVEFILTERS(dim_empresa), TREATAS(VALUES(dim_empresa[subsetor]), dim_empresa[subsetor])),
+			            CALCULATETABLE(VALUES(dim_empresa[cnpj_cia]), ALLEXCEPT(dim_empresa, dim_empresa[plano_contas]), TREATAS(VALUES(dim_empresa[subsetor]), dim_empresa[subsetor])),
 			            "@valor",
 			                VAR Empresa = dim_empresa[cnpj_cia]
-			                RETURN CALCULATE([Indicador], REMOVEFILTERS(dim_empresa), dim_empresa[cnpj_cia] = Empresa)
+			                RETURN CALCULATE([Indicador], ALLEXCEPT(dim_empresa, dim_empresa[plano_contas]), dim_empresa[cnpj_cia] = Empresa)
 			        ),
 			        NOT ISBLANK([@valor])
 			    )
@@ -137,8 +136,7 @@ table fato_indicadores
 		lineageTag: ac22ef4d-2e90-561e-9b82-d2c86b11ebca
 
 	/// Subsetor da empresa selecionada (grupo de comparação).
-	measure 'Subsetor da Empresa' =
-			SELECTEDVALUE(dim_empresa[subsetor], "Selecione uma empresa")
+	measure 'Subsetor da Empresa' = SELECTEDVALUE(dim_empresa[subsetor], "Selecione uma empresa")
 		displayFolder: Benchmark
 		lineageTag: e1fa0bb8-cff0-5c80-863a-b358ef346e19
 
@@ -175,6 +173,225 @@ table fato_indicadores
 		isHidden
 		displayFolder: Benchmark
 		lineageTag: 0dc8fc01-658a-5997-b85b-f41c5089e9d5
+
+	/// Mediana do índice entre as empresas do setor em contexto (com um subsetor selecionado, o setor a que ele pertence).
+	measure 'Mediana do Setor' =
+			CALCULATE(
+			    [Indicador],
+			    ALLEXCEPT(dim_empresa, dim_empresa[plano_contas]),
+			    TREATAS(VALUES(dim_empresa[setor]), dim_empresa[setor])
+			)
+		displayFolder: Benchmark
+		lineageTag: c90693f2-84e1-4ee8-a4df-754f93d759e8
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_indicador[unidade]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Índice da página Empresa vs. Setor: o escolhido no filtro Índice ou, sem escolha, Margem EBITDA (se não estiver no grupo filtrado, o primeiro índice do grupo).
+	measure 'Índice em Foco' = LOOKUPVALUE(dim_indicador[nome], dim_indicador[indicador_id], [ID em Foco])
+		displayFolder: Foco
+		lineageTag: 00768567-e17b-4e54-8603-8d271889e377
+
+	/// Indicador no índice em foco (filtro Índice; sem escolha, Margem EBITDA). Por empresa no ranking de empresas.
+	measure 'Indicador em Foco' =
+			VAR Foco = [ID em Foco]
+			RETURN
+			    CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = Foco)
+		displayFolder: Foco
+		lineageTag: 4e38aaeb-1d3f-4b45-8e3b-e4f2c1cb6ad2
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_indicador[unidade], dim_indicador[indicador_id], [ID em Foco]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Mediana do subsetor no índice em foco.
+	measure 'Mediana do Subsetor em Foco' =
+			VAR Foco = [ID em Foco]
+			RETURN
+			    CALCULATE([Mediana do Subsetor], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = Foco)
+		displayFolder: Foco
+		lineageTag: b386023e-f81b-4be8-867a-60636195c1f8
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_indicador[unidade], dim_indicador[indicador_id], [ID em Foco]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Mediana do setor no índice em foco.
+	measure 'Mediana do Setor em Foco' =
+			VAR Foco = [ID em Foco]
+			RETURN
+			    CALCULATE([Mediana do Setor], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = Foco)
+		displayFolder: Foco
+		lineageTag: ad5e3c55-a7bb-487e-b085-8a5d31c920fe
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_indicador[unidade], dim_indicador[indicador_id], [ID em Foco]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Mediana do mercado no índice em foco.
+	measure 'Mediana do Mercado em Foco' =
+			VAR Foco = [ID em Foco]
+			RETURN
+			    CALCULATE([Mediana do Mercado], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = Foco)
+		displayFolder: Foco
+		lineageTag: f6f27389-ec35-4cb8-848c-e54a952159e0
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_indicador[unidade], dim_indicador[indicador_id], [ID em Foco]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Posição da empresa no subsetor, no índice em foco.
+	measure 'Posição em Foco' =
+			VAR Foco = [ID em Foco]
+			RETURN
+			    CALCULATE([Posição no Subsetor], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = Foco)
+		displayFolder: Foco
+		lineageTag: 06726efa-5e6e-4bcd-8d8e-f095f1a26a79
+
+	/// Empresas com o índice em foco no contexto (base da mediana).
+	measure 'Empresas com Indicador em Foco' =
+			VAR Foco = [ID em Foco]
+			RETURN
+			    CALCULATE([Empresas com Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = Foco)
+		formatString: #,0
+		displayFolder: Foco
+		lineageTag: 01c70b34-dea3-4f4e-9df7-71cbc80a5029
+
+	/// Título do gráfico de evolução da página Empresa vs. Setor.
+	measure 'Título Evolução em Foco' = "Empresa vs. subsetor, setor e mercado: " & [Índice em Foco]
+		isHidden
+		displayFolder: Foco
+		lineageTag: 85e9c12c-0245-4d82-8113-3126d2638199
+
+	/// Título do ranking de subsetores da página Empresa vs. Setor.
+	measure 'Título Ranking em Foco' = "Ranking dos subsetores: " & [Índice em Foco]
+		isHidden
+		displayFolder: Foco
+		lineageTag: 15ae4d04-325c-4d65-a0cb-2f44d3c0d473
+
+	/// Auxiliar: código do índice em foco. Um único índice no contexto (clique na tabela ou filtro Índice) é ele; senão Margem EBITDA (ROE se a empresa escolhida na segmentação for um banco), ou o primeiro índice do grupo filtrado se o padrão não estiver nele. ALLSELECTED: a empresa da segmentação, mesmo nas linhas dos rankings.
+	measure 'ID em Foco' =
+			VAR EmpresaBanco = CALCULATE(SELECTEDVALUE(dim_empresa[plano_contas]), ALLSELECTED(dim_empresa)) = "BANCO"
+			VAR Preferido = IF(EmpresaBanco, "RENT_ROE", "RENT_MARGEM_EBITDA")
+			VAR Padrao =
+			    IF(
+			        Preferido IN VALUES(dim_indicador[indicador_id]),
+			        Preferido,
+			        MAXX(TOPN(1, dim_indicador, dim_indicador[ordem_exibicao], ASC), dim_indicador[indicador_id])
+			    )
+			RETURN
+			    IF(HASONEVALUE(dim_indicador[indicador_id]), VALUES(dim_indicador[indicador_id]), Padrao)
+		isHidden
+		displayFolder: Foco
+		lineageTag: 4910017f-2594-4b17-a0ca-9690ea749814
+
+	/// Mediana do índice em foco no setor ou subsetor do eixo (dim_subsetor), ignorando o filtro de empresa: para os rankings. ALLEXCEPT, e não REMOVEFILTERS(dim_empresa), porque este também removeria os filtros de dim_subsetor (tabela do lado um, parte da tabela expandida de dim_empresa).
+	measure 'Mediana do Grupo em Foco' = CALCULATE([Indicador em Foco], ALLEXCEPT(dim_empresa, dim_subsetor[subsetor], dim_subsetor[setor], dim_empresa[plano_contas]))
+		displayFolder: Foco
+		lineageTag: 4294f10f-b605-454c-a043-3bacdd19fc37
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_indicador[unidade], dim_indicador[indicador_id], [ID em Foco]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Empresas com o índice em foco no setor ou subsetor do eixo, ignorando o filtro de empresa.
+	measure 'Empresas do Grupo em Foco' = CALCULATE([Empresas com Indicador em Foco], ALLEXCEPT(dim_empresa, dim_subsetor[subsetor], dim_subsetor[setor], dim_empresa[plano_contas]))
+		formatString: #,0
+		displayFolder: Foco
+		lineageTag: 4bd4f6ea-9c06-4263-b6af-81e54b92f3d0
+
+	/// Azul no setor/subsetor da empresa selecionada (na segmentação ou com clique no ranking de empresas) e, no ranking de empresas, na própria empresa; cinza nos demais (todos azuis sem empresa selecionada).
+	measure 'Cor do Grupo da Empresa' = IF(NOT (ISFILTERED(dim_empresa[nome]) || ISFILTERED(dim_empresa_ranking[nome])) || NOT ISEMPTY(dim_empresa), "#338ced", "#707070")
+		isHidden
+		displayFolder: Foco
+		lineageTag: fc7d8178-f0ee-465e-8b0b-66ae1afe5477
+
+	/// Título do ranking de setores da página Empresa vs. Setor.
+	measure 'Título Ranking Setores em Foco' = "Ranking dos setores: " & [Índice em Foco]
+		isHidden
+		displayFolder: Foco
+		lineageTag: 5688ef6e-f716-483b-8a77-6080aa958a31
+
+	/// Título do ranking de empresas da página Empresa vs. Mercado (as 15 maiores por receita, ver Mostrar no Ranking de Empresas).
+	measure 'Título Ranking Empresas em Foco' = "Ranking das 15 maiores empresas: " & [Índice em Foco]
+		isHidden
+		displayFolder: Foco
+		lineageTag: d21c4ed3-fa3f-40ac-9387-586eecc0de0b
+
+	/// Ranking de empresas: posição da empresa do eixo por receita TTM (Receita para Ranking) entre as empresas da seleção (setor, subsetor, cliques) que têm o índice em foco, ignorando a segmentação Empresa (1 = maior receita). Empresas sem receita ficam por último.
+	measure 'Posição por Receita em Foco' =
+			VAR Foco = [ID em Foco]
+			RETURN
+			    CALCULATE(
+			        VAR ComIndice =
+			            FILTER(
+			                ALLSELECTED(dim_empresa_ranking[nome]),
+			                CALCULATE(NOT ISEMPTY(fato_indicadores), REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = Foco)
+			            )
+			        RETURN
+			            IF(NOT ISBLANK([Indicador em Foco]), RANKX(ComIndice, [Receita para Ranking], , DESC, Skip)),
+			        REMOVEFILTERS(dim_empresa[nome])
+			    )
+		formatString: #,0
+		isHidden
+		displayFolder: Foco
+		lineageTag: d4468e9a-6c2b-425a-a98b-ed55b59a4187
+
+	/// Ranking de empresas da página Empresa vs. Mercado (eixo em dim_empresa_ranking): valor da empresa do eixo no índice em foco, ignorando a segmentação Empresa, para o ranking mostrar as demais empresas.
+	measure 'Indicador no Ranking de Empresas' = CALCULATE([Indicador em Foco], REMOVEFILTERS(dim_empresa[nome]))
+		isHidden
+		displayFolder: Foco
+		lineageTag: 90d79b20-169d-420f-a1aa-2d695cae533a
+
+		formatStringDefinition = SWITCH(LOOKUPVALUE(dim_indicador[unidade], dim_indicador[indicador_id], [ID em Foco]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Ranking de empresas: subsetor da empresa do eixo (dica), ignorando a segmentação Empresa.
+	measure 'Subsetor no Ranking de Empresas' = CALCULATE(SELECTEDVALUE(dim_empresa[subsetor]), REMOVEFILTERS(dim_empresa[nome]))
+		isHidden
+		displayFolder: Foco
+		lineageTag: f2769c9e-190e-41f0-ba73-0eff1eb3eba6
+
+	/// Ranking de empresas: participação da empresa do eixo no EBITDA do mercado (dica), ignorando a segmentação Empresa. Vazia para controladas cujo grupo já entra pela controladora.
+	measure 'Participação no EBITDA no Ranking' = CALCULATE([Participação no EBITDA], REMOVEFILTERS(dim_empresa[nome]))
+		formatString: 0.0%
+		isHidden
+		displayFolder: Foco
+		lineageTag: c1a09c99-049b-41e0-acca-3cb9697507c9
+
+	/// Filtro do ranking de empresas: 1 para as 15 maiores por receita (ver Posição por Receita em Foco) e para a empresa escolhida na segmentação, mesmo fora das 15; vazio nas demais. O corte evita que empresas pequenas com valores extremos (margens de milhares de %, liquidez de centenas de vezes) dominem o eixo.
+	measure 'Mostrar no Ranking de Empresas' =
+			VAR Posicao = [Posição por Receita em Foco]
+			VAR Escolhida = ISFILTERED(dim_empresa[nome]) && NOT ISEMPTY(dim_empresa)
+			RETURN
+			    IF(NOT ISBLANK(Posicao) && (Posicao <= 15 || Escolhida), 1)
+		formatString: 0
+		isHidden
+		displayFolder: Foco
+		lineageTag: ce4c4b69-4331-4a2c-bbef-4101d5a10d0b
+
+	/// Visão geral: margem EBITDA; para bancos, índice de eficiência.
+	measure 'Margem EBITDA ou Eficiência' = IF([Empresa É Banco], CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "BANCO_EFICIENCIA"), [Margem EBITDA])
+		formatString: 0.0%
+		displayFolder: Visão Geral
+		lineageTag: 7bf4ad17-e9b3-484d-98e8-a05c13c3135e
+
+	/// Visão geral: dívida líquida com arrendamentos / EBITDA; para bancos, ativo / PL.
+	measure 'Alavancagem Visão Geral' = IF([Empresa É Banco], CALCULATE([Indicador], REMOVEFILTERS(dim_indicador), dim_indicador[indicador_id] = "BANCO_ALAVANCAGEM"), [Dív. Líq. c/ Arrend. / EBITDA])
+		formatString: 0.00"x"
+		displayFolder: Visão Geral
+		lineageTag: c163d663-6096-4e07-b250-329963a2127a
+
+	/// Indicador só dos índices do tipo de empresa em contexto (grupo Bancos para bancos, os demais para as outras): os gráficos de margens e de alavancagem da Visão geral trocam de séries sozinhos.
+	measure 'Indicador Visão Geral' = VAR Bancario = SELECTEDVALUE(dim_indicador[grupo]) = "Bancos" RETURN IF(Bancario = [Empresa É Banco], [Indicador])
+		isHidden
+		displayFolder: Visão Geral
+		lineageTag: 80acbcd9-22a4-4cd1-ac60-1bcabe652394
+
+		formatStringDefinition = SWITCH(SELECTEDVALUE(dim_indicador[unidade]), "%", "0.0%", "dias", "#,0 ""dias""", "0.00""x""")
+
+	/// Tamanho no ranking de empresas: receita líquida TTM; para bancos, que não têm receita líquida, receitas da intermediação financeira + receitas de serviços TTM.
+	measure 'Receita para Ranking' =
+			VAR Receita = [Receita Líquida TTM]
+			RETURN
+			    IF(
+			        NOT ISBLANK(Receita),
+			        Receita,
+			        CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DRE_BANCO_RECEITA_INTERMEDIACAO")
+			            + CALCULATE([Valor TTM], REMOVEFILTERS(dim_conta), dim_conta[conta_padrao_id] = "DRE_BANCO_RECEITA_SERVICOS")
+			    )
+		formatString: #,0
+		isHidden
+		displayFolder: Foco
+		lineageTag: 0b217124-ef99-401a-98db-8b862f2b2906
 
 	column cnpj_cia
 		dataType: string

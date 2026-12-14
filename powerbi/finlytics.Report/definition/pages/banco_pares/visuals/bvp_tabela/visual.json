@@ -1,0 +1,205 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
+  "name": "bvp_tabela",
+  "position": {
+    "x": 24,
+    "y": 248,
+    "z": 6000,
+    "height": 480,
+    "width": 702,
+    "tabOrder": 6000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "dim_metrica_banco"
+                    }
+                  },
+                  "Property": "nome"
+                }
+              },
+              "queryRef": "dim_metrica_banco.nome",
+              "nativeQueryRef": "nome",
+              "displayName": "Métrica"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_bancos"
+                    }
+                  },
+                  "Property": "Métrica Banco"
+                }
+              },
+              "queryRef": "fato_bancos.Métrica Banco",
+              "nativeQueryRef": "Métrica Banco",
+              "displayName": "Banco"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_bancos"
+                    }
+                  },
+                  "Property": "Mediana do Segmento (bancos)"
+                }
+              },
+              "queryRef": "fato_bancos.Mediana do Segmento (bancos)",
+              "nativeQueryRef": "Mediana do Segmento (bancos)",
+              "displayName": "Mediana do segmento"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_bancos"
+                    }
+                  },
+                  "Property": "Mediana do Sistema (bancos)"
+                }
+              },
+              "queryRef": "fato_bancos.Mediana do Sistema (bancos)",
+              "nativeQueryRef": "Mediana do Sistema (bancos)",
+              "displayName": "Mediana do sistema"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_bancos"
+                    }
+                  },
+                  "Property": "Posição no Segmento (bancos)"
+                }
+              },
+              "queryRef": "fato_bancos.Posição no Segmento (bancos)",
+              "nativeQueryRef": "Posição no Segmento (bancos)",
+              "displayName": "Posição"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_metrica_banco"
+                  }
+                },
+                "Property": "nome"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "values": [
+        {
+          "properties": {
+            "fontColor": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Measure": {
+                      "Expression": {
+                        "SourceRef": {
+                          "Entity": "fato_bancos"
+                        }
+                      },
+                      "Property": "Cor vs Segmento (bancos)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "data": [
+              {
+                "dataViewWildcard": {
+                  "matchingOption": 1
+                }
+              }
+            ],
+            "metadata": "fato_bancos.Métrica Banco"
+          }
+        }
+      ],
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Todas as métricas'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Banco em verde se melhor que a mediana do segmento, vermelho se pior; clique numa métrica para vê-la nos gráficos'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "drillFilterOtherVisuals": true
+  }
+}

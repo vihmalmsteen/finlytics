@@ -4,10 +4,10 @@
   "position": {
     "x": 23.920317518682342,
     "y": 103.65470924762349,
-    "z": 1000,
+    "z": 0,
     "height": 560.79855516021939,
     "width": 1024.5869337168936,
-    "tabOrder": 1000
+    "tabOrder": 0
   },
   "visual": {
     "visualType": "pivotTable",
@@ -87,6 +87,23 @@
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "dim_indicador"
+                  }
+                },
+                "Property": "nome"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
       }
     },
     "objects": {
@@ -186,65 +203,5 @@
       ]
     },
     "drillFilterOtherVisuals": true
-  },
-  "filterConfig": {
-    "filters": [
-      {
-        "name": "060fb1e4ae3c124cc054",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_indicador"
-              }
-            },
-            "Property": "nome"
-          }
-        },
-        "type": "Categorical"
-      },
-      {
-        "name": "87298e053c0a211d9ecd",
-        "field": {
-          "Column": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "dim_calendario"
-              }
-            },
-            "Property": "ano"
-          }
-        },
-        "type": "Advanced"
-      },
-      {
-        "name": "b4957a7dd43dc81a96a6",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "fato_indicadores"
-              }
-            },
-            "Property": "Indicador"
-          }
-        },
-        "type": "Advanced"
-      },
-      {
-        "name": "e7c61c8a30f70c1007c8",
-        "field": {
-          "Measure": {
-            "Expression": {
-              "SourceRef": {
-                "Entity": "fato_indicadores"
-              }
-            },
-            "Property": "Indicador Var. vs Ano Anterior"
-          }
-        },
-        "type": "Advanced"
-      }
-    ]
   }
 }

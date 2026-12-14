@@ -4,10 +4,10 @@
   "position": {
     "x": 968,
     "y": 248,
-    "z": 8000,
+    "z": 7000,
     "height": 396,
     "width": 928,
-    "tabOrder": 8000
+    "tabOrder": 7000
   },
   "visual": {
     "visualType": "lineChart",
@@ -60,12 +60,12 @@
                       "Entity": "fato_indicadores"
                     }
                   },
-                  "Property": "Indicador"
+                  "Property": "Indicador Visão Geral"
                 }
               },
-              "queryRef": "fato_indicadores.Indicador",
-              "nativeQueryRef": "Indicador",
-              "displayName": "Margem"
+              "queryRef": "fato_indicadores.Indicador Visão Geral",
+              "nativeQueryRef": "Indicador Visão Geral",
+              "displayName": "Valor"
             }
           ]
         }
@@ -101,8 +101,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Margens (TTM)'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Título Tendência Margens"
                 }
               }
             }
@@ -121,8 +126,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Bruta, EBITDA e líquida; com várias empresas, mediana'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Subtítulo Tendência Margens"
                 }
               }
             }
@@ -191,6 +201,20 @@
                       {
                         "Literal": {
                           "Value": "'RENT_MARGEM_LIQUIDA'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'BANCO_MARGEM_FINANCEIRA'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'BANCO_CUSTO_CREDITO'"
                         }
                       }
                     ]

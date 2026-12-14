@@ -1,0 +1,85 @@
+/// Métricas da camada de bancos: grupo, unidade ('R$', '%' como fração, 'x'), fórmula e polaridade.
+table dim_metrica_banco
+	lineageTag: 205ca6f1-34d4-476b-a437-f1ee41edb15a
+
+	column metrica_id
+		dataType: string
+		isHidden
+		lineageTag: 7706eff2-2f27-40d5-8002-45970330e460
+		summarizeBy: none
+		sourceColumn: metrica_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column grupo
+		dataType: string
+		lineageTag: e37215d4-27fd-4e1e-b66d-ecee73b9d2d0
+		summarizeBy: none
+		sourceColumn: grupo
+		sortByColumn: ordem_grupo
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome
+		dataType: string
+		lineageTag: cd6d3f9b-ad29-43d0-8628-a98212b208ad
+		summarizeBy: none
+		sourceColumn: nome
+		sortByColumn: ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column unidade
+		dataType: string
+		isHidden
+		lineageTag: 704d8981-88b3-46ac-8683-bf25d3168839
+		summarizeBy: none
+		sourceColumn: unidade
+
+		annotation SummarizationSetBy = Automatic
+
+	column formula
+		dataType: string
+		lineageTag: bf697419-791b-4b4c-87bd-5687960af344
+		summarizeBy: none
+		sourceColumn: formula
+
+		annotation SummarizationSetBy = Automatic
+
+	column polaridade
+		dataType: int64
+		isHidden
+		lineageTag: a7454a5c-2801-4481-bb87-f8521cdcecf6
+		summarizeBy: none
+		sourceColumn: polaridade
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordem
+		dataType: int64
+		isHidden
+		lineageTag: d890103e-9fb9-46b8-9d17-fd1fbc92fd50
+		summarizeBy: none
+		sourceColumn: ordem
+
+		annotation SummarizationSetBy = Automatic
+
+	column ordem_grupo
+		dataType: int64
+		isHidden
+		lineageTag: b1eae2c0-0ab6-4306-b063-c3bc484750b1
+		summarizeBy: none
+		sourceColumn: ordem_grupo
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_metrica_banco = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_metrica_banco.parquet"))
+				in
+				    Fonte
+
+	annotation PBI_ResultType = Table
+

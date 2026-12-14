@@ -130,6 +130,42 @@ table dim_empresa
 
 		annotation SummarizationSetBy = Automatic
 
+	/// Códigos de negociação na B3 (FCA da CVM), separados por vírgula.
+	column tickers
+		dataType: string
+		lineageTag: 4d57a4c3-779b-45cb-adf4-dd6751ebba87
+		summarizeBy: none
+		sourceColumn: tickers
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Controladora de topo na base (referencias/grupos_economicos.csv); a própria empresa se não tem controladora.
+	column grupo_economico
+		dataType: string
+		lineageTag: a422ee33-9008-4f36-a201-669ebe98b466
+		summarizeBy: none
+		sourceColumn: grupo_economico
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Com ações em bolsa se alguma empresa do grupo econômico tem ações negociadas em bolsa (FCA).
+	column listagem_grupo
+		dataType: string
+		lineageTag: 4eeb4951-a489-4904-9e1f-7bc6067f1096
+		summarizeBy: none
+		sourceColumn: listagem_grupo
+
+		annotation SummarizationSetBy = Automatic
+
+	/// Consolidado ou Individual (empresas sem controladas só publicam o individual).
+	column demonstrativo_base
+		dataType: string
+		lineageTag: 74c24785-65a7-4a71-8ae5-0f277025beb4
+		summarizeBy: none
+		sourceColumn: demonstrativo_base
+
+		annotation SummarizationSetBy = Automatic
+
 	partition dim_empresa = m
 		mode: import
 		source =

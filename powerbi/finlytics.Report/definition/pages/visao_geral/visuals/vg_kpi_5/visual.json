@@ -4,10 +4,10 @@
   "position": {
     "x": 1283,
     "y": 104,
-    "z": 5000,
+    "z": 4000,
     "height": 128,
     "width": 299,
-    "tabOrder": 5000
+    "tabOrder": 4000
   },
   "visual": {
     "visualType": "card",
@@ -23,17 +23,59 @@
                       "Entity": "fato_indicadores"
                     }
                   },
-                  "Property": "Dív. Líq. c/ Arrend. / EBITDA"
+                  "Property": "Alavancagem Visão Geral"
                 }
               },
-              "queryRef": "fato_indicadores.Dív. Líq. c/ Arrend. / EBITDA",
-              "nativeQueryRef": "Dív. Líq. c/ Arrend. / EBITDA",
+              "queryRef": "fato_indicadores.Alavancagem Visão Geral",
+              "nativeQueryRef": "Alavancagem Visão Geral",
               "displayName": "Dív. líq. c/ arrend. / EBITDA"
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Título KPI Alavancagem"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

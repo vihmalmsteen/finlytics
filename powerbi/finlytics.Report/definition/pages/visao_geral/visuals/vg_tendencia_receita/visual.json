@@ -4,10 +4,10 @@
   "position": {
     "x": 24,
     "y": 248,
-    "z": 7000,
+    "z": 6000,
     "height": 396,
     "width": 928,
-    "tabOrder": 7000
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "lineChart",
@@ -42,27 +42,30 @@
                       "Entity": "fato_contas"
                     }
                   },
-                  "Property": "Receita Líquida TTM"
+                  "Property": "Valor TTM Visão Geral"
                 }
               },
-              "queryRef": "fato_contas.Receita Líquida TTM",
-              "nativeQueryRef": "Receita Líquida TTM",
-              "displayName": "Receita líquida"
-            },
+              "queryRef": "fato_contas.Valor TTM Visão Geral",
+              "nativeQueryRef": "Valor TTM Visão Geral",
+              "displayName": "Valor"
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
             {
               "field": {
-                "Measure": {
+                "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "fato_contas"
+                      "Entity": "dim_conta"
                     }
                   },
-                  "Property": "EBITDA TTM"
+                  "Property": "nome_exibicao"
                 }
               },
-              "queryRef": "fato_contas.EBITDA TTM",
-              "nativeQueryRef": "EBITDA TTM",
-              "displayName": "EBITDA"
+              "queryRef": "dim_conta.nome_exibicao",
+              "nativeQueryRef": "nome_exibicao"
             }
           ]
         }
@@ -98,8 +101,13 @@
             },
             "text": {
               "expr": {
-                "Literal": {
-                  "Value": "'Receita líquida e EBITDA (TTM, R$)'"
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Título Tendência Receita"
                 }
               }
             }
@@ -183,6 +191,81 @@
             }
           ]
         }
+      },
+      {
+        "name": "vg_f_contas_resultado",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "dim_conta"
+              }
+            },
+            "Property": "conta_padrao_id"
+          }
+        },
+        "type": "Categorical",
+        "filter": {
+          "Version": 2,
+          "From": [
+            {
+              "Name": "c",
+              "Entity": "dim_conta",
+              "Type": 0
+            }
+          ],
+          "Where": [
+            {
+              "Condition": {
+                "In": {
+                  "Expressions": [
+                    {
+                      "Column": {
+                        "Expression": {
+                          "SourceRef": {
+                            "Source": "c"
+                          }
+                        },
+                        "Property": "conta_padrao_id"
+                      }
+                    }
+                  ],
+                  "Values": [
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'DRE_RECEITA_LIQUIDA'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'DER_EBITDA'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'DER_BANCO_MARGEM_FINANCEIRA'"
+                        }
+                      }
+                    ],
+                    [
+                      {
+                        "Literal": {
+                          "Value": "'DER_BANCO_RESULTADO_ANTES_PDD'"
+                        }
+                      }
+                    ]
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "howCreated": "User"
       }
     ]
   }

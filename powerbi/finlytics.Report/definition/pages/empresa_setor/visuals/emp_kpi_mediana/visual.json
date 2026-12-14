@@ -1,13 +1,13 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.15.0/schema.json",
   "name": "emp_kpi_mediana",
   "position": {
-    "x": 1426,
-    "y": 104,
-    "z": 13,
-    "width": 227,
-    "height": 128,
-    "tabOrder": 13
+    "x": 1476.8725103846796,
+    "y": 103.68686925508814,
+    "z": 5000,
+    "height": 128.9039332951215,
+    "width": 201.99379237998423,
+    "tabOrder": 4000
   },
   "visual": {
     "visualType": "card",
@@ -23,16 +23,44 @@
                       "Entity": "fato_indicadores"
                     }
                   },
-                  "Property": "Mediana do Subsetor"
+                  "Property": "Mediana do Subsetor em Foco"
                 }
               },
-              "queryRef": "fato_indicadores.Mediana do Subsetor",
-              "nativeQueryRef": "Mediana do Subsetor",
+              "queryRef": "fato_indicadores.Mediana do Subsetor em Foco",
+              "nativeQueryRef": "Mediana do Subsetor em Foco",
               "displayName": "Mediana do subsetor"
             }
           ]
         }
       }
+    },
+    "objects": {
+      "labels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "21D"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "categoryLabels": [
+        {
+          "properties": {
+            "fontSize": {
+              "expr": {
+                "Literal": {
+                  "Value": "10D"
+                }
+              }
+            }
+          }
+        }
+      ]
     },
     "drillFilterOtherVisuals": true
   }

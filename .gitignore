@@ -1,5 +1,8 @@
+# python
 .venv
+# sqlite
 *.db
+*.db-journal
 __pycache__/
 # Power BI: dados exportados (derivados do banco) e arquivos locais do PBIP
 powerbi/dados/

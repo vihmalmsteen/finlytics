@@ -4,10 +4,10 @@
   "position": {
     "x": 653,
     "y": 104,
-    "z": 3000,
+    "z": 2000,
     "height": 128,
     "width": 299,
-    "tabOrder": 3000
+    "tabOrder": 2000
   },
   "visual": {
     "visualType": "card",
@@ -23,17 +23,59 @@
                       "Entity": "fato_indicadores"
                     }
                   },
-                  "Property": "Margem EBITDA"
+                  "Property": "Margem EBITDA ou Eficiência"
                 }
               },
-              "queryRef": "fato_indicadores.Margem EBITDA",
-              "nativeQueryRef": "Margem EBITDA",
+              "queryRef": "fato_indicadores.Margem EBITDA ou Eficiência",
+              "nativeQueryRef": "Margem EBITDA ou Eficiência",
               "displayName": "Margem EBITDA"
             }
           ]
         }
       }
     },
-    "drillFilterOtherVisuals": true
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "categoryLabels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fato_contas"
+                    }
+                  },
+                  "Property": "Título KPI Margem"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
   }
 }

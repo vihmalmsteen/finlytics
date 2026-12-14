@@ -1,0 +1,23 @@
+/// Nomes das empresas para o eixo do ranking de empresas da página Empresa vs. Mercado (lidos do mesmo Parquet de dim_empresa). Filtra dim_empresa (só nesse sentido): a segmentação Empresa, que filtra dim_empresa, não encolhe esse eixo, e o ranking continua mostrando as demais empresas com a escolhida em destaque. É consulta do Power Query, e não tabela calculada, porque o Desktop recusa relacionamento com coluna de tabela calculada ao abrir o projeto.
+table dim_empresa_ranking
+	lineageTag: 334c4e8f-faa7-4a66-b81d-08d850bb95f2
+
+	column nome
+		dataType: string
+		lineageTag: 21f17c5c-ff9c-49a5-ab5b-2f75fb415762
+		summarizeBy: none
+		sourceColumn: nome
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_empresa_ranking = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_empresa.parquet")),
+				    Nomes = Table.Distinct(Table.SelectColumns(Fonte, {"nome"}))
+				in
+				    Nomes
+
+	annotation PBI_ResultType = Table
+

@@ -26,3 +26,27 @@ relationship d89f5722-bbbf-5e87-a514-a61c3e388b3e
 	fromColumn: dim_indicador_componente.indicador_id
 	toColumn: dim_indicador.indicador_id
 
+relationship 130ec8c5-fcf9-4f8b-a23e-842b60e57bea
+	fromColumn: dim_empresa.subsetor
+	toColumn: dim_subsetor.subsetor
+
+relationship f97ab09e-9277-454f-a93b-662e451e0f18
+	fromColumn: dim_empresa.nome
+	toColumn: dim_empresa_ranking.nome
+
+relationship d1b8a06b-b1bf-4500-b8da-b4d3628f3304
+	fromColumn: fato_bancos.cod_inst
+	toColumn: dim_banco.cod_inst
+
+relationship 8ab1bb6e-184e-4236-99a5-4bcfbb206715
+	fromColumn: fato_bancos.metrica_id
+	toColumn: dim_metrica_banco.metrica_id
+
+relationship a303df55-e9a0-400e-8ece-ab3e43805cac
+	fromColumn: fato_bancos.dt_fim
+	toColumn: dim_calendario.data
+
+relationship ee2cdd19-b732-499c-9982-02ff61998a7c
+	fromColumn: dim_banco.cod_inst
+	toColumn: dim_banco_ranking.cod_inst
+

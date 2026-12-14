@@ -1,0 +1,45 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "banco_pares",
+  "displayName": "Banco vs. pares",
+  "displayOption": "FitToPage",
+  "height": 1080,
+  "width": 1920,
+  "visualInteractions": [
+    {
+      "source": "bvp_tabela",
+      "target": "bvp_evolucao",
+      "type": "DataFilter"
+    },
+    {
+      "source": "bvp_tabela",
+      "target": "bvp_ranking",
+      "type": "DataFilter"
+    },
+    {
+      "source": "bvp_tabela",
+      "target": "bvp_kpi_valor",
+      "type": "DataFilter"
+    },
+    {
+      "source": "bvp_tabela",
+      "target": "bvp_kpi_mediana_segmento",
+      "type": "DataFilter"
+    },
+    {
+      "source": "bvp_tabela",
+      "target": "bvp_kpi_mediana_sistema",
+      "type": "DataFilter"
+    },
+    {
+      "source": "bvp_tabela",
+      "target": "bvp_kpi_posicao",
+      "type": "DataFilter"
+    },
+    {
+      "source": "bvp_ranking",
+      "target": "bvp_tabela",
+      "type": "NoFilter"
+    }
+  ]
+}

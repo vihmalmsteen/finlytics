@@ -1,0 +1,32 @@
+/// Nomes dos bancos para o eixo do ranking da página Banco vs. pares (lidos do Parquet de dim_banco). Filtra dim_banco: a segmentação Banco não encolhe esse eixo.
+table dim_banco_ranking
+	lineageTag: 11ad6c59-07c0-4682-b246-5a3b35e215b8
+
+	column cod_inst
+		dataType: string
+		isHidden
+		lineageTag: 0281ae38-b838-4c82-8d51-f6ccdd0395bc
+		summarizeBy: none
+		sourceColumn: cod_inst
+
+		annotation SummarizationSetBy = Automatic
+
+	column nome
+		dataType: string
+		lineageTag: ffd839cd-2805-4d2f-b7c2-abdeb797373e
+		summarizeBy: none
+		sourceColumn: nome
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_banco_ranking = m
+		mode: import
+		source =
+				let
+				    Fonte = Parquet.Document(File.Contents(PastaDados & "dim_banco.parquet")),
+				    Nomes = Table.Distinct(Table.SelectColumns(Fonte, {"cod_inst", "nome"}))
+				in
+				    Nomes
+
+	annotation PBI_ResultType = Table
+
